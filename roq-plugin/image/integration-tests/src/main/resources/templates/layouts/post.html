@@ -1,0 +1,9 @@
+---
+layout: page
+---
+{@io.quarkiverse.roq.frontmatter.runtime.model.DocumentPage page}
+<div class="post-hero">{#img src=page.image preset='hero' alt=page.title/}</div>
+{#if page.data.containsKey('photos')}
+<section class="relative">{#for photo in page.data.photos}{#img src=photo.src preset='relative' alt='Shot'/}{/for}</section>
+{/if}
+{#insert /}

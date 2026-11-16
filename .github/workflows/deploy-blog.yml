@@ -24,10 +24,13 @@ jobs:
 
       ####
       # We need to build Roq first because we use 999-SNAPSHOT (it's not needed in your website)
-      - name: Set up JDK 21
+      # libvips and JDK 23+ for the image vips extension (webp) used by the blog
+      - name: Install libvips
+        run: sudo apt-get update && sudo apt-get install -y libvips-dev
+      - name: Set up JDK 25
         uses: actions/setup-java@v6
         with:
-          java-version: 21
+          java-version: 25
           distribution: 'temurin'
           cache: 'maven'
       - name: Build Roq

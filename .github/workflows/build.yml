@@ -49,11 +49,29 @@ jobs:
         if: startsWith(matrix.os, 'windows')
 
       - uses: actions/checkout@v7
-      - name: Set up JDK 21
+
+      # libvips and JDK 23+ for the image vips extension used by the blog and the image plugin tests
+      - name: Install libvips (Ubuntu)
+        if: startsWith(matrix.os, 'ubuntu')
+        run: sudo apt-get update && sudo apt-get install -y libvips-dev
+
+      - name: Install libvips (Windows)
+        if: startsWith(matrix.os, 'windows')
+        run: |
+          VIPS_VERSION=$(gh api repos/libvips/build-win64-mxe/releases/latest --jq '.tag_name' | sed 's/^v//')
+          ASSET="vips-dev-x64-web-${VIPS_VERSION}.zip"
+          gh release download "v${VIPS_VERSION}" --repo libvips/build-win64-mxe --pattern "${ASSET}"
+          unzip -q "${ASSET}"
+          VIPS_BIN=$(find . -maxdepth 2 -type d -name bin -path "*/vips-dev-*" | head -1)
+          echo "${PWD}/${VIPS_BIN#./}" >> $GITHUB_PATH
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Set up JDK 25
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 25
           cache: 'maven'
 
       - name: Build with Maven
@@ -66,11 +84,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Set up JDK 21
+      - name: Install libvips
+        run: sudo apt-get update && sudo apt-get install -y libvips-dev
+      - name: Set up JDK 25
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 25
           cache: 'maven'
 
       - name: Build with Maven (Native)

@@ -1,0 +1,12 @@
+---
+layout: page
+title: Paged
+paginate:
+  collection: posts
+  size: 1
+  link: /paged/page:page/
+---
+
+<section class="paged">
+{#for post in site.collections.posts.paginated(page.paginator)}{#img src=post.image preset='paged' alt=post.title/}{/for}
+</section>

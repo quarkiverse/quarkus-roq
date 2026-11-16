@@ -1,0 +1,29 @@
+---
+layout: page
+title: Chains
+image: chains-cover.jpg
+gallery:
+  - gallery-a.jpg
+  - gallery-b.jpg
+---
+
+<section class="featured">
+{#for post in site.collections.posts.featured(1)}{#chain-card post=post /}{/for}
+</section>
+
+<section class="let">
+{#let cover=page.image}{#img src=cover preset='let-cover' alt='Let'/}{/let}
+</section>
+
+<section class="data-loop">
+{#for name in page.data.gallery}{#img src=page.image(name) preset='data-gallery' alt=name/}{/for}
+</section>
+
+<section class="data-file">
+{#for item in cdi:gallery.items}{#img src=site.image(item.src) preset='data-gallery' alt=item.title/}{/for}
+{#img src=site.image(cdi:profile.image) preset='data-gallery' alt='Profile'/}
+</section>
+
+<section class="bean">
+{#for src in cdi:dynamicGallery.images}{#img src=src preset='bean-gallery' glob=true alt='Dyn'/}{/for}
+</section>
