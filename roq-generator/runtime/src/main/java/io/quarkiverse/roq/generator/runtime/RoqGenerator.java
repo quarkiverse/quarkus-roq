@@ -50,6 +50,7 @@ public class RoqGenerator implements Handler<RoutingContext> {
     private static final Logger LOGGER = Logger.getLogger(RoqGenerator.class);
     private static final double KIB = 1024;
     private static final double MIB = KIB * KIB;
+    private static final long PROGRESS_INTERVAL_MS = 10_000;
     private final Instance<Vertx> vertx;
     private final RoqGeneratorConfig config;
 
@@ -101,7 +102,7 @@ public class RoqGenerator implements Handler<RoutingContext> {
         final FileSystem fs = vertx.get().fileSystem();
         final List<Uni<Void>> all = new ArrayList<>();
         final Path outputDir = Path.of(outputDir()).toAbsolutePath();
-        final Stats stats = new Stats();
+        final Stats stats = new Stats(selectedPaths.size());
         for (SelectedPath path : this.selectedPaths) {
             final long fileStart = System.nanoTime();
             all.add(fetchContent(path.path())
@@ -126,11 +127,17 @@ public class RoqGenerator implements Handler<RoutingContext> {
         }
 
         return clearOutputDir(fs, outputDir)
+                .invoke(() -> stats.timerId = vertx.get().setPeriodic(PROGRESS_INTERVAL_MS, id -> stats.logProgress()))
                 .chain(() -> Uni.join().all(all).andFailFast().map(l -> outputDir))
                 .invoke(() -> stats.log(outputDir))
                 .onFailure().invoke(t -> stats.logFailure())
                 .ifNoItem().after(Duration.ofSeconds(config.timeout()))
-                .fail();
+                .fail()
+                .eventually(() -> {
+                    if (stats.timerId != null) {
+                        vertx.get().cancelTimer(stats.timerId);
+                    }
+                });
     }
 
     /** Kinds of generated files, as reported in the generation summary. */
@@ -157,13 +164,27 @@ public class RoqGenerator implements Handler<RoutingContext> {
 
     private static final class Stats {
         final long start = System.nanoTime();
+        final int expected;
+        final AtomicInteger completed = new AtomicInteger();
+        volatile Long timerId;
         final AtomicInteger failedAttempts = new AtomicInteger();
         final AtomicInteger failures = new AtomicInteger();
         final AtomicLong bytes = new AtomicLong();
         final Map<FileKind, AtomicInteger> byType = new ConcurrentHashMap<>();
         final Map<String, Long> durations = new ConcurrentHashMap<>();
 
+        Stats(int expected) {
+            this.expected = expected;
+        }
+
+        void logProgress() {
+            final int done = completed.get();
+            LOGGER.infof("Roq generating... %d / %d files (%d%%)", done, expected,
+                    expected == 0 ? 100 : done * 100 / expected);
+        }
+
         void record(String outputPath, int size, long ms) {
+            completed.incrementAndGet();
             bytes.addAndGet(size);
             byType.computeIfAbsent(typeOf(outputPath), k -> new AtomicInteger()).incrementAndGet();
             durations.put(outputPath, ms);
