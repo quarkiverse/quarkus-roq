@@ -55,6 +55,11 @@ public class RoqPluginMarkdownTwinProcessor {
      */
     static final String CROSS_REFERENCE_SUFFIX = "/index.md";
 
+    /**
+     * Where a site publishes its llms.txt, relative to the site root and its path prefix.
+     */
+    static final String LLMS_TXT_PATH = "llms.txt";
+
     @BuildStep
     FeatureBuildItem feature() {
         return new FeatureBuildItem(FEATURE);
@@ -130,14 +135,52 @@ public class RoqPluginMarkdownTwinProcessor {
 
     /**
      * Publishes each converted page as a static file, which Roq serves and writes to the generated site.
+     * <p>
+     * On a site that has an {@code llms.txt} page, the file ends with a link to it, unless {@code llms-txt-link=false}:
+     * a twin has no navigation, so the link is how an agent that reads a twin finds the other pages. The link is added
+     * here and not to the {@link RoqPageMarkdownBuildItem}, which stays the content of the page for the build steps that
+     * read it.
      */
     @BuildStep
-    void publishTwins(List<RoqPageMarkdownBuildItem> pages, BuildProducer<RoqFrontMatterStaticFileBuildItem> staticFiles) {
+    void publishTwins(MarkdownTwinConfig twinConfig, RoqSiteConfig siteConfig,
+            List<RoqFrontMatterPageTemplateBuildItem> templates, List<RoqPageMarkdownBuildItem> pages,
+            BuildProducer<RoqFrontMatterStaticFileBuildItem> staticFiles) {
+        final String llmsTxtUrl = twinConfig.llmsTxtLink()
+                ? llmsTxtUrl(templates, siteConfig == null ? "" : siteConfig.pathPrefixOrEmpty())
+                : null;
         for (RoqPageMarkdownBuildItem page : pages) {
+            final String markdown = llmsTxtUrl == null ? page.markdown() : withLlmsTxtLink(page.markdown(), llmsTxtUrl);
             staticFiles.produce(new RoqFrontMatterStaticFileBuildItem(page.path(),
-                    page.markdown().getBytes(StandardCharsets.UTF_8)));
+                    markdown.getBytes(StandardCharsets.UTF_8)));
         }
         LOG.infof("Generated %d Markdown twins", pages.size());
+    }
+
+    /**
+     * The URL of the site's {@code llms.txt} page, or null when the site has none. The page is the one at
+     * {@code llms.txt} under the site's path prefix, such as {@code content/llms.txt}; an {@code llms.txt} that is not a
+     * page, in {@code public/} for one, is not seen. The URL is absolute when {@code site.url} is set, and starts at the
+     * root path otherwise.
+     */
+    static String llmsTxtUrl(List<RoqFrontMatterPageTemplateBuildItem> templates, String pathPrefix) {
+        final String prefix = pathPrefix == null ? "" : pathPrefix.replaceAll("^/+|/+$", "");
+        final String llmsTxtPath = prefix.isEmpty() ? LLMS_TXT_PATH : prefix + "/" + LLMS_TXT_PATH;
+        for (RoqFrontMatterPageTemplateBuildItem item : templates) {
+            final String resourcePath = item.url().resourcePath();
+            if (resourcePath != null && llmsTxtPath.equals(resourcePath.replaceFirst("^/+", ""))) {
+                return item.url().absolute();
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The twin followed by a thematic break and the line that links to {@code llms.txt}. The blank line before the break
+     * keeps Markdown from reading the last line of the page as a heading.
+     */
+    static String withLlmsTxtLink(String markdown, String llmsTxtUrl) {
+        return markdown.stripTrailing() + "\n\n---\n\nFor the list of all pages on this site, see [llms.txt]("
+                + llmsTxtUrl + ").\n";
     }
 
     /**
