@@ -115,7 +115,7 @@ final class GatsbyStyles {
         // Not in what only the Markdown route uses, which Roq's page layout replaces
         Set<String> replaced = GatsbyRoutes.replacedByRoq(project, site.dir()).keySet();
         List<String> unconverted = components.outcomes().values().stream()
-                .filter(o -> o.converted() == null && !replaced.contains(o.component().file())
+                .filter(o -> o.needsPorting() && !replaced.contains(o.component().file())
                         && usesStyledComponents(dir.resolve(o.component().file())))
                 .map(o -> o.component().file()).toList();
         if (!unconverted.isEmpty()) {
