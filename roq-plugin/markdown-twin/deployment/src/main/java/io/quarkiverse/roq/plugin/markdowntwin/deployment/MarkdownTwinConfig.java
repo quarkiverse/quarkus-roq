@@ -57,4 +57,15 @@ public interface MarkdownTwinConfig {
      * {@link #include()}. The per-page {@code mdtwin: false} front matter key still opts a single page out.
      */
     Optional<List<String>> exclude();
+
+    /**
+     * Whether each twin ends with a link to the site's {@code llms.txt}.
+     * <p>
+     * A twin has the content of its page but not the navigation around it, so an agent that reads a twin has no list of
+     * the other pages of the site. On a site that has an {@code llms.txt} page, such as {@code content/llms.txt}, each
+     * twin ends with a thematic break and one line, in English, that links to it. A site without that page gets no line,
+     * whatever the value of this option; an {@code llms.txt} served from {@code public/} is not a page.
+     */
+    @WithDefault("true")
+    boolean llmsTxtLink();
 }
