@@ -11,23 +11,21 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import io.quarkus.runtime.annotations.RegisterForReflection;
 import io.vertx.core.json.JsonArray;
 import io.vertx.core.json.JsonObject;
 
 /**
  * Serializes objects to byte arrays at build time (for {@code GeneratedResourceBuildItem})
- * and deserializes them from classpath resources at runtime.
+ * and deserializes them from classpath resources in recorders.
  * <p>
  * This avoids the JVM's 65,535 constant pool entry limit that the bytecode recorder
  * hits on large sites by storing serialized data in resource files instead of bytecode constants.
+ * <p>
+ * {@link #deserialize} and {@link #deserializeJson} must be called at static init, directly in the recorder
+ * method (not in a supplier or a handler executed later). The native image build then reads the resource
+ * and keeps the objects in the image heap: nothing has to be registered for serialization and the resource
+ * is not embedded in the image.
  */
-@RegisterForReflection(classNames = {
-        // JDK types written to large records (JSON converted to Map/List, record collection fields)
-        "java.util.ArrayList", "java.util.LinkedHashMap", "java.util.HashMap", "java.util.CollSer",
-        "java.lang.Number", "java.lang.Boolean", "java.lang.Integer", "java.lang.Long",
-        "java.lang.Double", "java.lang.Float", "java.math.BigInteger", "java.math.BigDecimal"
-}, serialization = true)
 public final class LargeRecords {
 
     private LargeRecords() {
@@ -102,7 +100,7 @@ public final class LargeRecords {
     }
 
     /**
-     * Deserialize an object from a classpath resource.
+     * Deserialize an object from a classpath resource, to be called at static init (see the class documentation).
      */
     @SuppressWarnings("unchecked")
     public static <T> T deserialize(String resourcePath) {

@@ -23,11 +23,6 @@ public record SerializedPage(
     private static final String NORMAL = "normal";
     private static final String DOCUMENT = "document";
 
-    public static final Class<?>[] SERIALIZABLE_CLASSES = {
-            SerializedPage.class, RoqUrl.class, RootUrl.class, PageSource.class,
-            TemplateSource.class, SourceFile.class, PageFiles.class, Paginator.class
-    };
-
     public static SerializedPage ofNormal(RoqUrl url, PageSource source, JsonObject data, Paginator paginator) {
         return new SerializedPage(NORMAL, url, source, LargeRecords.toSerializable(data), paginator, null, false);
     }
