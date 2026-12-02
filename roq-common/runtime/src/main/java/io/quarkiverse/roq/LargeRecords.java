@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import io.quarkus.runtime.ImageMode;
 import io.vertx.core.json.JsonArray;
 import io.vertx.core.json.JsonObject;
 
@@ -104,6 +105,10 @@ public final class LargeRecords {
      */
     @SuppressWarnings("unchecked")
     public static <T> T deserialize(String resourcePath) {
+        if (ImageMode.current() == ImageMode.NATIVE_RUN) {
+            throw new IllegalStateException("Large record '" + resourcePath
+                    + "' must be deserialized at static init (in the recorder method body), not at runtime");
+        }
         try (InputStream is = Thread.currentThread().getContextClassLoader().getResourceAsStream(resourcePath)) {
             if (is == null) {
                 throw new IllegalStateException("Resource not found: " + resourcePath);
