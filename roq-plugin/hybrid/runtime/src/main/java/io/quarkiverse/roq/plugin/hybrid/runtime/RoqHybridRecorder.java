@@ -4,8 +4,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
-import io.quarkiverse.roq.LargeRecords;
 import io.quarkiverse.roq.frontmatter.runtime.config.RoqSiteConfig;
+import io.quarkus.runtime.RuntimeValue;
 import io.quarkus.runtime.annotations.Recorder;
 import io.quarkus.vertx.http.runtime.VertxHttpBuildTimeConfig;
 import io.vertx.core.Handler;
@@ -42,11 +42,10 @@ public class RoqHybridRecorder {
         return new RoqHybridHandler(cacheManager, siteConfig, compressMediaTypes, cachingEnabled);
     }
 
-    public void startupCache(String pageIdsByPathResource) {
+    public void startupCache(RuntimeValue<Map<String, String>> pageIdsByPath) {
         if (io.quarkus.runtime.LaunchMode.current().isDevOrTest() && !config.cacheInDevMode()) {
             return;
         }
-        Map<String, String> pageIdsByPath = LargeRecords.deserialize(pageIdsByPathResource);
-        new RoqHybridStartup(pageIdsByPath, siteConfig).cacheStartupPages();
+        new RoqHybridStartup(pageIdsByPath.getValue(), siteConfig).cacheStartupPages();
     }
 }
