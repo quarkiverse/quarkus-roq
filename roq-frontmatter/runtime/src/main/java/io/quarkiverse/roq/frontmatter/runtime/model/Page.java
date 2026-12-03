@@ -217,9 +217,6 @@ public class Page {
     /**
      * Get the image with the given name which is attached to this page
      * or available in the public image dir for non directory pages.
-     * <p>
-     * A name starting with {@code /} is a site image: it is looked up in the public image dir, then from the
-     * site root (e.g. {@code /assets/images/card.png} for {@code public/assets/images/card.png}).
      *
      * @param name the image name or relative path
      * @return the {@link RoqUrl} of the image
@@ -239,16 +236,8 @@ public class Page {
         }
         // An absolute path (starting with /) is a site-level image and should be
         // resolved against the public image dir, not the page-local files.
-        // If it is not in the public image dir, it is a path from the site root.
         if (isAbsolute(path)) {
-            final String imagePath = path.substring(1);
-            if (!site().imageExists(imagePath)) {
-                final RoqUrl fromSiteRoot = site().fileFromSiteRoot(path);
-                if (fromSiteRoot != null) {
-                    return fromSiteRoot;
-                }
-            }
-            return site().image(imagePath);
+            return site().image(path.substring(1));
         }
         path = normaliseName(path, source().files().slugified());
         return file(path);
@@ -271,7 +260,7 @@ public class Page {
             return site().imageExists(path);
         }
         if (isAbsolute(path)) {
-            return site().imageExists(path.substring(1)) || site().fileFromSiteRoot(path) != null;
+            return site().imageExists(path.substring(1));
         }
         path = normaliseName(path, source().files().slugified());
         return fileExists(path);
