@@ -186,6 +186,45 @@ public class RoqFrontMatterFilesTest {
     }
 
     @Test
+    @DisplayName("Absolute image path still prefers the public images dir when the site root has the same file")
+    public void testAbsolutePathPrefersImagesDir() {
+        // public/logo.png and public/images/logo.png both exist
+        RestAssured.when().get("/pages/gallery").then().statusCode(200).log().ifValidationFails()
+                .body("html.body.article.span.find { it.@class == 'images-dir-public-image' }.text()",
+                        endsWith("/images/logo.png"));
+    }
+
+    @Test
+    @DisplayName("Directory page image with absolute path not in the images dir resolves from the site root")
+    public void testDirPageImageFromSiteRoot() {
+        RestAssured.when().get("/pages/gallery").then().statusCode(200).log().ifValidationFails()
+                .body("html.body.article.span.find { it.@class == 'site-root-image' }.text()",
+                        equalTo("/assets/cards/card.png"))
+                .body("html.body.article.span.find { it.@class == 'site-root-image-exists' }.text()",
+                        equalTo("true"))
+                .body("html.body.article.span.find { it.@class == 'site-root-image-relative-exists' }.text()",
+                        equalTo("false"));
+    }
+
+    @Test
+    @DisplayName("site.image with absolute path not in the images dir resolves from the site root")
+    public void testSiteImageFromSiteRoot() {
+        RestAssured.when().get("/pages/gallery").then().statusCode(200).log().ifValidationFails()
+                .body("html.body.article.span.find { it.@class == 'site-image-from-root' }.text()",
+                        equalTo("/assets/cards/card.png"))
+                .body("html.body.article.span.find { it.@class == 'site-image-exists-from-root' }.text()",
+                        equalTo("true"));
+    }
+
+    @Test
+    @DisplayName("Non-directory page image with absolute path not in the images dir resolves from the site root")
+    public void testNonDirPageImageFromSiteRoot() {
+        RestAssured.when().get("/pages/simple-page").then().statusCode(200).log().ifValidationFails()
+                .body("html.body.article.span.find { it.@class == 'site-root-image' }.text()",
+                        equalTo("/assets/cards/card.png"));
+    }
+
+    @Test
     @DisplayName("Non-directory page image falls back to public images")
     public void testPageImageFallbackToPublic() {
         RestAssured.when().get("/pages/simple-page").then().statusCode(200).log().ifValidationFails()
