@@ -1162,6 +1162,8 @@ When a page is a directory (for example `posts/surf/index.html`), the method `{=
 
 For single‑file pages (`posts/basketball.md`), `{=page.image(name)}` behaves like `site.image(name)` and resolves from `public/images/`.
 
+A name starting with `/` (for example `image: /logo.png` in a directory page) is a site image: it is looked up in `public/images/` first. If it is not there, it is taken as a path from the site root, so `/assets/cards/card.png` resolves to `public/assets/cards/card.png`. `site.image(name)` follows the same rule.
+
 Example structure:
 
 ```
