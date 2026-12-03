@@ -163,6 +163,19 @@ public class RoqFrontMatterBasicTest {
     }
 
     @Test
+    @DisplayName("RSS full mode resolves relative URLs in the content against the post URL")
+    public void testRssFullAbsoluteUrls() {
+        String body = RestAssured.when().get("/rss-full.xml").then().statusCode(200).log().ifValidationFails()
+                .extract().body().asString();
+        // No site.url is configured here, so post URLs (and the resolved URLs) are paths from the site root
+        assertTrue(body.contains("<img src=\"/the-posts/some-post/diagram.png\" alt=\"Diagram\">"),
+                "Relative image should be resolved against the post URL");
+        assertTrue(body.contains("<a href=\"/the-posts/new-post\">a newer post</a>"),
+                "Root-relative link should be kept");
+        assertFalse(body.contains("src=\"diagram.png\""), "No relative image URL should be left");
+    }
+
+    @Test
     @DisplayName("RSS limit mode includes word-limited content abstract")
     public void testRssLimit() {
         String body = RestAssured.when().get("/rss-limit.xml").then().statusCode(200).log().ifValidationFails()
