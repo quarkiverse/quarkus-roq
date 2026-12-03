@@ -1,5 +1,6 @@
 package io.quarkiverse.roq.frontmatter.runtime;
 
+import java.net.URI;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.FormatStyle;
@@ -37,6 +38,11 @@ public class RoqTemplateExtension {
     private static final Pattern SPACES_PATTERN = Pattern.compile("[ \\t]+");
     private static final Pattern TRAILING_SPACES_PATTERN = Pattern.compile(" *\\n");
     private static final Pattern MULTI_NEWLINES_PATTERN = Pattern.compile("\\n{3,}");
+    // An HTML start tag; escaped markup in code samples (&lt;img src="...") is not matched
+    private static final Pattern START_TAG_PATTERN = Pattern.compile("<[a-zA-Z][^<>]*>");
+    private static final Pattern URL_ATTRIBUTE_PATTERN = Pattern.compile("(\\s(?:src|href|poster)\\s*=\\s*)([\"'])(.*?)\\2",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern URI_SCHEME_PATTERN = Pattern.compile("^[a-zA-Z][a-zA-Z0-9+.-]*:.*");
 
     /**
      * Returns the number of words in the given text.<br>
@@ -172,6 +178,65 @@ public class RoqTemplateExtension {
         text = TRAILING_SPACES_PATTERN.matcher(text).replaceAll("\n");
         text = MULTI_NEWLINES_PATTERN.matcher(text).replaceAll("\n\n");
         return text.strip();
+    }
+
+    /**
+     * Returns the given HTML with the relative URLs of its {@code src}, {@code href} and {@code poster} attributes
+     * made absolute, resolved against the given base URL the same way a browser would resolve them on that page.<br>
+     * Use it when a page's content is shown somewhere other than the page itself, such as an RSS feed: a file
+     * attached to a directory page is usually referenced relatively (e.g. {@code <img src="diagram.png">}), which
+     * a feed reader would otherwise resolve against the feed URL.<br>
+     * URLs that are already absolute, protocol-relative ({@code //...}), fragments ({@code #...}) or use another
+     * scheme ({@code mailto:}, {@code data:}...) are left as they are.<br>
+     * When the base URL is only a path (no {@code site.url} configured), the URLs are resolved to paths from the
+     * site root instead.<br>
+     * Example: "{post.content.absoluteUrls(post.url.absolute)}".
+     *
+     * @param html the rendered HTML
+     * @param baseUrl the absolute URL of the page the HTML belongs to
+     */
+    public static String absoluteUrls(String html, String baseUrl) {
+        if (html == null || html.isEmpty() || baseUrl == null || baseUrl.isEmpty()) {
+            return html;
+        }
+        final URI base;
+        try {
+            base = URI.create(baseUrl);
+        } catch (IllegalArgumentException e) {
+            return html;
+        }
+        if (!base.isAbsolute() && !baseUrl.startsWith("/")) {
+            return html;
+        }
+        Matcher tags = START_TAG_PATTERN.matcher(html);
+        StringBuilder sb = new StringBuilder(html.length());
+        while (tags.find()) {
+            tags.appendReplacement(sb, Matcher.quoteReplacement(absoluteUrlsInTag(tags.group(), base)));
+        }
+        tags.appendTail(sb);
+        return sb.toString();
+    }
+
+    private static String absoluteUrlsInTag(String tag, URI base) {
+        Matcher m = URL_ATTRIBUTE_PATTERN.matcher(tag);
+        StringBuilder sb = new StringBuilder(tag.length());
+        while (m.find()) {
+            m.appendReplacement(sb, Matcher.quoteReplacement(
+                    m.group(1) + m.group(2) + resolveUrl(base, m.group(3)) + m.group(2)));
+        }
+        m.appendTail(sb);
+        return sb.toString();
+    }
+
+    private static String resolveUrl(URI base, String url) {
+        if (url.isEmpty() || url.startsWith("#") || url.startsWith("//") || URI_SCHEME_PATTERN.matcher(url).matches()) {
+            return url;
+        }
+        try {
+            return base.resolve(url).toString();
+        } catch (IllegalArgumentException e) {
+            return url;
+        }
     }
 
     /**
