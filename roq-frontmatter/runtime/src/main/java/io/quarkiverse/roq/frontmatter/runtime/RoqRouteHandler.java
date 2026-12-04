@@ -29,7 +29,7 @@ import io.quarkus.vertx.http.runtime.VertxHttpBuildTimeConfig;
 import io.quarkus.vertx.http.runtime.security.QuarkusHttpUser;
 import io.vertx.core.Handler;
 import io.vertx.core.http.HttpHeaders;
-import io.vertx.core.http.impl.MimeMapping;
+import io.vertx.core.http.MimeMapping;
 import io.vertx.ext.web.RoutingContext;
 
 public class RoqRouteHandler implements Handler<RoutingContext> {
@@ -99,7 +99,7 @@ public class RoqRouteHandler implements Handler<RoutingContext> {
     }
 
     public static void sendPage(RoutingContext rc, String content, Page page, List<String> compressMediaTypes) {
-        String contentType = MimeMapping.getMimeTypeForExtension(page.source().template().targetExtension());
+        String contentType = MimeMapping.mimeTypeForExtension(page.source().template().targetExtension());
         if (contentType != null) {
             if (contentType.startsWith("text")) {
                 rc.response().putHeader(HttpHeaders.CONTENT_TYPE, contentType + ";charset=" + StandardCharsets.UTF_8);
