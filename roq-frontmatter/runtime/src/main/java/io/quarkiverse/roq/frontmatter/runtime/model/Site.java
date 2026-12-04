@@ -198,7 +198,7 @@ public final class Site {
      *
      * @return the {@link RoqUrl} of the file, or null if the name does not start with {@code /} or no such file exists
      */
-    RoqUrl fileFromSiteRoot(Object name) {
+    public RoqUrl fileFromSiteRoot(Object name) {
         final String path = String.valueOf(name);
         if (!isAbsolute(path)) {
             return null;
