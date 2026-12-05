@@ -13,11 +13,10 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-
 import io.quarkiverse.roq.data.runtime.DataFormat;
 import io.quarkiverse.roq.data.runtime.DataSerializer;
 import io.quarkiverse.roq.data.runtime.annotations.DataMapping;
+import tools.jackson.databind.PropertyNamingStrategies;
 
 class RoqDataSerializerTest {
 

@@ -122,9 +122,9 @@ endif::add-copy-button-to-config-props[]
 
 [.description]
 --
-Defines how names of JSON properties ("external names") are derived from names of POJO methods and fields ("internal names"). The value can be one of the one of the constants in `com.fasterxml.jackson.databind.PropertyNamingStrategies`, so for example, `LOWER_CAMEL_CASE` or `UPPER_CAMEL_CASE`.
+Defines how names of JSON properties ("external names") are derived from names of POJO methods and fields ("internal names"). The value can be one of the one of the constants in `tools.jackson.databind.PropertyNamingStrategies`, so for example, `LOWER_CAMEL_CASE` or `UPPER_CAMEL_CASE`.
 
-The value can also be a fully qualified class name of a `com.fasterxml.jackson.databind.PropertyNamingStrategy` subclass.
+The value can also be a fully qualified class name of a `tools.jackson.databind.PropertyNamingStrategy` subclass.
 
 
 ifdef::add-copy-button-to-env-var[]

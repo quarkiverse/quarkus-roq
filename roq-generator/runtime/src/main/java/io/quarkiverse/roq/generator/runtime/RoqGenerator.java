@@ -117,7 +117,7 @@ public class RoqGenerator implements Handler<RoutingContext> {
     private static Uni<Void> clearOutputDir(FileSystem fs, Path outputDir) {
         return Uni.createFrom().completionStage(() -> fs.exists(outputDir.toString()).compose(r -> {
             if (r) {
-                return fs.deleteRecursive(outputDir.toString(), true);
+                return fs.deleteRecursive(outputDir.toString());
             } else {
                 return Future.succeededFuture();
             }

@@ -19,7 +19,7 @@ import io.quarkiverse.tools.stringpaths.StringPaths;
 import io.quarkus.qute.TemplateExtension;
 import io.quarkus.qute.TemplateExtension.TemplateAttribute;
 import io.quarkus.qute.TemplateInstance;
-import io.vertx.core.http.impl.MimeMapping;
+import io.vertx.core.http.MimeMapping;
 import io.vertx.core.json.JsonArray;
 import io.vertx.core.json.JsonObject;
 
@@ -273,7 +273,7 @@ public class RoqTemplateExtension {
      * Example: "{'foo.pdf'.mimeType}" → "application/pdf".
      */
     public static String mimeType(String fileName) {
-        return MimeMapping.getMimeTypeForFilename(fileName);
+        return MimeMapping.mimeTypeForFilename(fileName);
     }
 
     /**

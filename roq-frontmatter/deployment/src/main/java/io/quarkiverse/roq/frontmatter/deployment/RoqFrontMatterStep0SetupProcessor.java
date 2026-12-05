@@ -13,8 +13,6 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.function.Predicate;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-
 import io.quarkiverse.roq.deployment.items.RoqJacksonBuildItem;
 import io.quarkiverse.roq.deployment.items.RoqProjectBuildItem;
 import io.quarkiverse.roq.exception.RoqException;
@@ -28,6 +26,7 @@ import io.quarkus.deployment.IsDevelopment;
 import io.quarkus.deployment.annotations.BuildProducer;
 import io.quarkus.deployment.annotations.BuildStep;
 import io.quarkus.deployment.builditem.HotDeploymentWatchedFileBuildItem;
+import tools.jackson.core.JacksonException;
 
 public class RoqFrontMatterStep0SetupProcessor {
 
@@ -71,7 +70,7 @@ public class RoqFrontMatterStep0SetupProcessor {
         return new RoqFrontMatterHeaderParserBuildItem(templateContext -> hasFrontMatter(templateContext.content()), c -> {
             try {
                 return readFM(jackson.getYamlMapper(), c.content());
-            } catch (JsonProcessingException | IllegalArgumentException e) {
+            } catch (JacksonException | IllegalArgumentException e) {
                 throw new RoqFrontMatterReadingException(
                         RoqException.builder("Front matter reading error")
                                 .sourceFilePath(c.templatePath())
