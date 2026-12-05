@@ -10,3 +10,8 @@ image: photo1.png
 <span class="images-dir-public-image">{page.image("/logo.png").path}</span>
 <span class="public-image-exists">{page.imageExists("/logo.png")}</span>
 <span class="public-image-missing">{page.imageExists("/nope.png")}</span>
+<span class="site-root-image">{page.image("/assets/cards/card.png").path}</span>
+<span class="site-root-image-exists">{page.imageExists("/assets/cards/card.png")}</span>
+<span class="site-root-image-relative-exists">{page.imageExists("assets/cards/card.png")}</span>
+<span class="site-image-from-root">{site.image("/assets/cards/card.png").path}</span>
+<span class="site-image-exists-from-root">{site.imageExists("/assets/cards/card.png")}</span>
