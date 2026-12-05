@@ -10,11 +10,10 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-
 import io.quarkiverse.roq.migration.SiteFiles;
 import io.quarkiverse.roq.migration.engine.TargetSite;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Keeps the tests of a Gatsby site that run against the served site, such as Puppeteer, Playwright or Cypress tests
@@ -176,7 +175,7 @@ final class GatsbySiteTests {
         List<String> names = new ArrayList<>();
         if (Files.exists(packageJson)) {
             JsonNode scripts = JSON.readTree(packageJson.toFile()).path("scripts");
-            scripts.fieldNames().forEachRemaining(name -> {
+            scripts.propertyNames().forEach(name -> {
                 // Scripts that only exclude the kept tests, such as the unit test script, don't run them
                 String script = scripts.get(name).asText().replaceAll("--testPathIgnorePatterns[ =]\\S+", "");
                 if (kept.stream().filter(k -> !PACKAGE_FILES.contains(k) && !k.equals("gatsby-config.js"))

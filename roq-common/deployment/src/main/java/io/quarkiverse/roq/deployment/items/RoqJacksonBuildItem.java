@@ -1,10 +1,9 @@
 package io.quarkiverse.roq.deployment.items;
 
-import com.fasterxml.jackson.databind.json.JsonMapper;
-import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
-
 import io.quarkiverse.roq.RoqJacksonSettings;
 import io.quarkus.builder.item.SimpleBuildItem;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 
 public final class RoqJacksonBuildItem extends SimpleBuildItem {
 

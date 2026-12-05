@@ -12,8 +12,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Stream;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Read-only view of the site being migrated, given to the preflight and analyze stages of a migration.
@@ -86,7 +86,7 @@ public final class SourceSite {
         try {
             JsonNode root = JSON.readTree(resolve("package.json").toFile());
             return root.path("dependencies").has(name) || root.path("devDependencies").has(name);
-        } catch (IOException | RuntimeException e) {
+        } catch (RuntimeException e) {
             return false;
         }
     }
