@@ -10,15 +10,14 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.regex.Pattern;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
-
 import io.quarkiverse.roq.frontmatter.deployment.items.scan.RoqFrontMatterHeaderParserBuildItem;
 import io.quarkiverse.roq.frontmatter.deployment.items.scan.RoqFrontMatterQuteMarkupBuildItem;
 import io.quarkiverse.roq.frontmatter.deployment.items.scan.RoqFrontMatterQuteMarkupBuildItem.WrapperFilter;
 import io.quarkiverse.roq.frontmatter.deployment.items.scan.TemplateContext;
 import io.vertx.core.json.JsonObject;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 
 public final class RoqFrontMatterTemplateUtils {
 
@@ -46,7 +45,7 @@ public final class RoqFrontMatterTemplateUtils {
 
     @SuppressWarnings("unchecked")
     public static JsonObject readFM(YAMLMapper mapper, String fullContent)
-            throws JsonProcessingException, IllegalArgumentException {
+            throws JacksonException, IllegalArgumentException {
         final String frontMatter = getFrontMatter(fullContent);
         if (frontMatter.isBlank()) {
             return new JsonObject();

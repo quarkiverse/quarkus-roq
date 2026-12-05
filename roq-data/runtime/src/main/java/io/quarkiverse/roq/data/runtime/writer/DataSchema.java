@@ -5,11 +5,12 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
-import com.fasterxml.jackson.databind.BeanDescription;
-import com.fasterxml.jackson.databind.JavaType;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.introspect.BeanPropertyDefinition;
+import tools.jackson.databind.BeanDescription;
+import tools.jackson.databind.JavaType;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.introspect.BeanPropertyDefinition;
+import tools.jackson.databind.introspect.ClassIntrospector;
 
 /**
  * Uses Jackson introspection to know, for a given Java type, which keys of a data object are bound to the type.
@@ -71,7 +72,9 @@ final class DataSchema {
 
     private Map<String, JavaType> introspect(JavaType type) {
         try {
-            final BeanDescription description = mapper.getDeserializationConfig().introspect(type);
+            final ClassIntrospector introspector = mapper.deserializationConfig().classIntrospectorInstance();
+            final BeanDescription description = introspector.introspectForDeserialization(type,
+                    introspector.introspectClassAnnotations(type));
             if (description.findAnySetterAccessor() != null) {
                 // Unknown keys are captured by the bean, the data is the source of truth
                 return MAP;

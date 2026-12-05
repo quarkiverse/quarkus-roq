@@ -4,11 +4,6 @@ import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.util.Optional;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.databind.PropertyNamingStrategy;
-import com.fasterxml.jackson.databind.json.JsonMapper;
-import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
-
 import io.quarkiverse.roq.RoqJacksonSettings;
 import io.quarkiverse.roq.deployment.config.RoqJacksonConfig;
 import io.quarkiverse.roq.deployment.exception.RoqJacksonConfigException;
@@ -16,6 +11,10 @@ import io.quarkiverse.roq.deployment.items.RoqJacksonBuildItem;
 import io.quarkiverse.roq.exception.RoqException;
 import io.quarkus.arc.impl.Reflections;
 import io.quarkus.deployment.annotations.BuildStep;
+import tools.jackson.databind.PropertyNamingStrategies;
+import tools.jackson.databind.PropertyNamingStrategy;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 
 public class RoqJacksonProcessor {
 
