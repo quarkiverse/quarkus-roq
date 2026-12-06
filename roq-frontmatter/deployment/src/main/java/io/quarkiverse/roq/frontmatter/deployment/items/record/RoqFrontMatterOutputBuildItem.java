@@ -3,19 +3,21 @@ package io.quarkiverse.roq.frontmatter.deployment.items.record;
 import java.util.Map;
 
 import io.quarkus.builder.item.SimpleBuildItem;
+import io.quarkus.runtime.RuntimeValue;
 
 public final class RoqFrontMatterOutputBuildItem extends SimpleBuildItem {
 
     private final Map<String, String> pageIdsByPath;
-    private final String pageIdsByPathResource;
+    private final RuntimeValue<Map<String, String>> recordedPageIdsByPath;
 
     /**
      * @param pageIdsByPath the routed page ids by resource path
-     * @param pageIdsByPathResource the classpath resource containing the serialized pageIdsByPath map
+     * @param recordedPageIdsByPath the same map for recorders, read at static init
      */
-    public RoqFrontMatterOutputBuildItem(Map<String, String> pageIdsByPath, String pageIdsByPathResource) {
+    public RoqFrontMatterOutputBuildItem(Map<String, String> pageIdsByPath,
+            RuntimeValue<Map<String, String>> recordedPageIdsByPath) {
         this.pageIdsByPath = pageIdsByPath;
-        this.pageIdsByPathResource = pageIdsByPathResource;
+        this.recordedPageIdsByPath = recordedPageIdsByPath;
     }
 
     /**
@@ -27,10 +29,10 @@ public final class RoqFrontMatterOutputBuildItem extends SimpleBuildItem {
     }
 
     /**
-     * The classpath resource path for the serialized pageIdsByPath map.
+     * The routed page ids by resource path to pass to recorders (the map is too large to be recorded).
      */
-    public String pageIdsByPathResource() {
-        return pageIdsByPathResource;
+    public RuntimeValue<Map<String, String>> recordedPageIdsByPath() {
+        return recordedPageIdsByPath;
     }
 
 }
