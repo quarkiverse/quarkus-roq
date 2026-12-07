@@ -2,6 +2,7 @@ package io.quarkiverse.roq.frontmatter.runtime.model;
 
 import static io.quarkiverse.roq.frontmatter.runtime.RoqFrontMatterKeys.DESCRIPTION;
 import static io.quarkiverse.roq.frontmatter.runtime.RoqFrontMatterKeys.TITLE;
+import static io.quarkiverse.roq.frontmatter.runtime.model.RoqUrl.isAbsolute;
 import static io.quarkiverse.roq.frontmatter.runtime.utils.Pages.getImgFromData;
 import static io.quarkiverse.roq.frontmatter.runtime.utils.Pages.normaliseName;
 import static io.quarkiverse.roq.frontmatter.runtime.utils.Pages.resolvePublicFile;
@@ -121,6 +122,9 @@ public final class Site {
 
     /**
      * Get the image with the given name from the public image dir.
+     * <p>
+     * A name starting with {@code /} that is not found in the public image dir is looked up from the site root
+     * instead (e.g. {@code /assets/images/card.png} for {@code public/assets/images/card.png}).
      *
      * @param name the image name
      * @return the {@link RoqUrl} of the image (or path under the public image directory)
@@ -143,6 +147,10 @@ public final class Site {
         if (page.source().fileExists(resolvedPath)) {
             return page.url().resolve(resolvedPath);
         }
+        final RoqUrl fromSiteRoot = fileFromSiteRoot(name);
+        if (fromSiteRoot != null) {
+            return fromSiteRoot;
+        }
         List<String> imageFiles = page.source().files().names().stream()
                 .filter(f -> f.startsWith(imagesDir))
                 .map(f -> f.substring(imagesDir.length()))
@@ -152,11 +160,14 @@ public final class Site {
         if (page.source().template() != null) {
             error.sourceInfo(page.source().template().file().toSourceInfo());
         }
+        final String rootHint = isAbsolute(String.valueOf(name))
+                ? " A path starting with '/' is also looked up from the site root (public directory)."
+                : "";
         if (imageFiles.isEmpty()) {
-            error.hint("The '%s' directory is empty. Add the image to your public/%s directory.".formatted(imagesDir,
-                    imagesDir));
+            error.hint("The '%s' directory is empty. Add the image to your public/%s directory.%s".formatted(imagesDir,
+                    imagesDir, rootHint));
         } else {
-            error.hint("Available images: %s".formatted(String.join(", ", imageFiles)));
+            error.hint("Available images: %s.%s".formatted(String.join(", ", imageFiles), rootHint));
         }
         throw new RoqStaticFileException(error);
     }
@@ -174,7 +185,29 @@ public final class Site {
         if (fileExists(StringPaths.join("static/assets/images", path))) {
             return true;
         }
-        return fileExists(StringPaths.join(imagesDir, path));
+        if (fileExists(StringPaths.join(imagesDir, path))) {
+            return true;
+        }
+        return fileFromSiteRoot(name) != null;
+    }
+
+    /**
+     * Fallback for an image path starting with {@code /} that is not in the public image dir: the path is then taken
+     * from the site root, so {@code /assets/images/card.png} is {@code public/assets/images/card.png}. The image dir
+     * is always looked up first, so an image found there keeps resolving the same way.
+     *
+     * @return the {@link RoqUrl} of the file, or null if the name does not start with {@code /} or no such file exists
+     */
+    public RoqUrl fileFromSiteRoot(Object name) {
+        final String path = String.valueOf(name);
+        if (!isAbsolute(path)) {
+            return null;
+        }
+        final String rootPath = normaliseName(path.substring(1), page.source().files().slugified());
+        if (rootPath.isEmpty() || !fileExists(rootPath)) {
+            return null;
+        }
+        return file(rootPath);
     }
 
     /**
