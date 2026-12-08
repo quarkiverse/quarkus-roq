@@ -120,7 +120,12 @@ public class RoqGenerator implements Handler<RoutingContext> {
                                 .invoke(() -> {
                                     final long ms = (System.nanoTime() - fileStart) / 1_000_000;
                                     stats.record(path.outputPath(), content.length(), ms);
-                                    LOGGER.debugf("Roq generated file %s", path.outputPath());
+                                    final String formattableMessage = "Roq generated file %s";
+                                    if (config.verbose()) {
+                                        LOGGER.infof(formattableMessage, path.outputPath());
+                                    } else {
+                                        LOGGER.debugf(formattableMessage, path.outputPath());
+                                    }
                                 });
                     }));
 
