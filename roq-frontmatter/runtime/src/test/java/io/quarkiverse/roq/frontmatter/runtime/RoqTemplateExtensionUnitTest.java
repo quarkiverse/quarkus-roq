@@ -123,77 +123,10 @@ public class RoqTemplateExtensionUnitTest {
         assertEquals(List.of(), RoqTemplateExtension.asStrings(42));
     }
 
-    private static final String POST_URL = "https://example.org/blog/my-post/";
-
     @Test
-    @DisplayName("absoluteUrls resolves a relative image against the page URL")
-    public void testAbsoluteUrlsRelativeImage() {
-        assertEquals("<img src=\"https://example.org/blog/my-post/diagram.png\" alt=\"x\">",
-                RoqTemplateExtension.absoluteUrls("<img src=\"diagram.png\" alt=\"x\">", POST_URL));
-    }
-
-    @Test
-    @DisplayName("absoluteUrls resolves root-relative and parent-relative URLs")
-    public void testAbsoluteUrlsRootAndParentRelative() {
-        assertEquals("<a href=\"https://example.org/docs/intro\">a</a><img src=\"https://example.org/blog/shared.png\">",
-                RoqTemplateExtension.absoluteUrls("<a href=\"/docs/intro\">a</a><img src=\"../shared.png\">", POST_URL));
-    }
-
-    @Test
-    @DisplayName("absoluteUrls keeps the site base path of the page URL")
-    public void testAbsoluteUrlsWithBasePath() {
-        assertEquals("<img src=\"https://example.org/site/posts/p/a.png\">",
-                RoqTemplateExtension.absoluteUrls("<img src=\"a.png\">", "https://example.org/site/posts/p/"));
-    }
-
-    @Test
-    @DisplayName("absoluteUrls leaves absolute, protocol-relative, fragment and other-scheme URLs alone")
-    public void testAbsoluteUrlsLeavesOthersAlone() {
-        String html = "<a href=\"https://other.org/x\">a</a><a href=\"#section\">b</a>"
-                + "<a href=\"mailto:a@b.c\">c</a><img src='//cdn.example.org/y.png'><img src=\"data:image/png;base64,AA==\">"
-                + "<a href=\"\">empty</a>";
-        assertEquals(html, RoqTemplateExtension.absoluteUrls(html, POST_URL));
-    }
-
-    @Test
-    @DisplayName("absoluteUrls keeps quote style and ignores other attributes and text")
-    public void testAbsoluteUrlsQuotesAndOtherAttributes() {
-        assertEquals("<img class=\"a\" src='https://example.org/blog/my-post/sub/b.png' data-src=\"c.png\"> src=\"d.png\"",
-                RoqTemplateExtension.absoluteUrls("<img class=\"a\" src='sub/b.png' data-src=\"c.png\"> src=\"d.png\"",
-                        POST_URL));
-    }
-
-    @Test
-    @DisplayName("absoluteUrls leaves escaped markup in code samples alone")
-    public void testAbsoluteUrlsCodeSample() {
-        String html = "<pre><code>&lt;img src=\"logo.png\"&gt; and <a href=\"x\">link</a></code></pre>";
-        assertEquals(
-                "<pre><code>&lt;img src=\"logo.png\"&gt; and <a href=\"https://example.org/blog/my-post/x\">link</a></code></pre>",
-                RoqTemplateExtension.absoluteUrls(html, POST_URL));
-    }
-
-    @Test
-    @DisplayName("absoluteUrls resolves video poster and source")
-    public void testAbsoluteUrlsVideo() {
-        assertEquals(
-                "<video poster=\"https://example.org/blog/my-post/p.jpg\"><source src=\"https://example.org/blog/my-post/v.mp4\"></video>",
-                RoqTemplateExtension.absoluteUrls("<video poster=\"p.jpg\"><source src=\"v.mp4\"></video>", POST_URL));
-    }
-
-    @Test
-    @DisplayName("absoluteUrls resolves to site paths when the base URL is a path")
-    public void testAbsoluteUrlsWithPathBase() {
-        assertEquals("<img src=\"/blog/my-post/a.png\"><a href=\"/docs\">d</a>",
-                RoqTemplateExtension.absoluteUrls("<img src=\"a.png\"><a href=\"/docs\">d</a>", "/blog/my-post/"));
-    }
-
-    @Test
-    @DisplayName("absoluteUrls returns the HTML unchanged without a usable base URL")
-    public void testAbsoluteUrlsWithoutBase() {
-        String html = "<img src=\"a.png\">";
-        assertEquals(html, RoqTemplateExtension.absoluteUrls(html, null));
-        assertEquals(html, RoqTemplateExtension.absoluteUrls(html, ""));
-        assertEquals(html, RoqTemplateExtension.absoluteUrls(html, "relative/base/"));
-        assertNull(RoqTemplateExtension.absoluteUrls(null, POST_URL));
+    @DisplayName("absoluteUrls delegates to HtmlUrls")
+    public void testAbsoluteUrlsDelegates() {
+        assertEquals("<img src=\"https://example.org/p/a.png\">",
+                RoqTemplateExtension.absoluteUrls("<img src=\"a.png\">", "https://example.org/p/"));
     }
 }
