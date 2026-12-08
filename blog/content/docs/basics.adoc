@@ -675,7 +675,7 @@ By default, `<content:encoded>` contains the post description. Use the `contentL
 {#include fm/rss.html contentLimit=0 /}  <1>
 {#include fm/rss.html contentLimit=150 /}  <2>
 ----
-<1> Full rendered content
+<1> Full rendered content; relative links and image URLs are made absolute so they work in feed readers
 <2> Content abstract limited to 150 words
 
 [[llmstxt]]
@@ -993,6 +993,9 @@ The Qute templating language supports a concept called https://quarkus.io/guides
 
 | ``htmlContent.stripHtml``
 | Returns the text with all HTML tags removed
+
+| ``htmlContent.absoluteUrls(baseUrl)``
+| Returns the HTML with relative `src`, `href` and `poster` URLs resolved against `baseUrl`, for content shown away from its page (e.g. `{post.content.absoluteUrls(post.url.absolute)}` in a feed)
 
 | ``page.readTime``
 | Returns the estimated reading time in minutes for the page content

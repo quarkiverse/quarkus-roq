@@ -14,6 +14,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import io.quarkiverse.roq.frontmatter.runtime.model.*;
+import io.quarkiverse.roq.frontmatter.runtime.utils.HtmlUrls;
 import io.quarkiverse.roq.frontmatter.runtime.utils.TemplateLink;
 import io.quarkiverse.tools.stringpaths.StringPaths;
 import io.quarkus.qute.TemplateExtension;
@@ -172,6 +173,26 @@ public class RoqTemplateExtension {
         text = TRAILING_SPACES_PATTERN.matcher(text).replaceAll("\n");
         text = MULTI_NEWLINES_PATTERN.matcher(text).replaceAll("\n\n");
         return text.strip();
+    }
+
+    /**
+     * Returns the given HTML with the relative URLs of its {@code src}, {@code srcset}, {@code href} and {@code poster}
+     * attributes
+     * made absolute, resolved against the given base URL the same way a browser would resolve them on that page.<br>
+     * Use it when a page's content is shown somewhere other than the page itself, such as an RSS feed: a file
+     * attached to a directory page is usually referenced relatively (e.g. {@code <img src="diagram.png">}), which
+     * a feed reader would otherwise resolve against the feed URL.<br>
+     * URLs that are already absolute, protocol-relative ({@code //...}), fragments ({@code #...}) or use another
+     * scheme ({@code mailto:}, {@code data:}...) are left as they are.<br>
+     * When the base URL is only a path (no {@code site.url} configured), the URLs are resolved to paths from the
+     * site root instead.<br>
+     * Example: "{post.content.absoluteUrls(post.url.absolute)}".
+     *
+     * @param html the rendered HTML
+     * @param baseUrl the absolute URL of the page the HTML belongs to
+     */
+    public static String absoluteUrls(String html, String baseUrl) {
+        return HtmlUrls.absolutize(html, baseUrl);
     }
 
     /**
