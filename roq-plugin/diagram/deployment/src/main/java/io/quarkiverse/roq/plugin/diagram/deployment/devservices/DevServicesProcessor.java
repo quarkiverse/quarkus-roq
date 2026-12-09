@@ -2,13 +2,13 @@ package io.quarkiverse.roq.plugin.diagram.deployment.devservices;
 
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 import org.jboss.logging.Logger;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.Network;
 import org.testcontainers.utility.DockerImageName;
 
-import io.quarkiverse.roq.plugin.diagram.deployment.RoqPluginDiagramProcessor;
 import io.quarkus.deployment.IsNormal;
 import io.quarkus.deployment.annotations.BuildStep;
 import io.quarkus.deployment.builditem.DevServicesResultBuildItem;
@@ -59,22 +59,9 @@ public class DevServicesProcessor {
                 true,
                 launchMode.getLaunchMode());
 
-        if (maybeContainerAddress.isPresent()) {
-            final ContainerAddress containerAddress = maybeContainerAddress.get();
-            return DevServicesResultBuildItem.discovered()
-                    .name(DEV_SERVICE_LABEL)
-                    .feature(RoqPluginDiagramProcessor.FEATURE)
-                    .containerId(containerAddress.getId())
-                    .config(Map.of(KROKI_URL_KEY,
-                            "http://%s:%d".formatted(containerAddress.getHost(), containerAddress.getPort())))
-                    .build();
-        }
-
         // Starting the server (lifecycle is managed by Quarkus)
-        return DevServicesResultBuildItem.<KrokiContainer> owned()
-                .name(DEV_SERVICE_LABEL)
-                .feature(RoqPluginDiagramProcessor.FEATURE)
-                .serviceName(DEV_SERVICE_LABEL)
+        final Supplier<DevServicesResultBuildItem> krokiSupplier = () -> DevServicesResultBuildItem.<KrokiContainer> owned()
+                .feature(DEV_SERVICE_LABEL)
                 .serviceConfig(krokiDevserviceConfig)
                 .startable(() -> {
                     KrokiContainer container = new KrokiContainer(
@@ -84,8 +71,16 @@ public class DevServicesProcessor {
                     devServicesConfig.timeout().ifPresent(container::withStartupTimeout);
                     return container;
                 })
-                .configProvider(Map.of(KROKI_URL_KEY, KrokiContainer::getConnectionInfo))
+                .configProvider(kroki -> Map.of(KROKI_URL_KEY, kroki.getConnectionInfo()))
                 .build();
+
+        return maybeContainerAddress.map(containerAddress -> DevServicesResultBuildItem.discovered()
+                .feature(DEV_SERVICE_LABEL)
+                .containerId(containerAddress.getId())
+                .config(Map.of(KROKI_URL_KEY,
+                        "http://%s:%d".formatted(containerAddress.getHost(), containerAddress.getPort())))
+                .build())
+                .orElseGet(krokiSupplier);
     }
 
     /**
