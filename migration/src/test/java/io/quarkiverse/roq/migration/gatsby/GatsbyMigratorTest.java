@@ -634,6 +634,7 @@ class GatsbyMigratorTest {
         assertThat(out.resolve("config/application.properties")).hasContent("""
                 site.url=https://hub.quarkiverse.io
                 site.page-link=/:path/
+                site.page-title-fallback=pretty-file-name
                 quarkus.qute.alt-expr-syntax=true
                 """);
     }

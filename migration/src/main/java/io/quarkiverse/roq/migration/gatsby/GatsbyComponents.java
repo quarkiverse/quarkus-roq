@@ -57,7 +57,7 @@ record GatsbyComponents(Map<String, Outcome> outcomes, String rootLayout, List<J
          * @return true if the site still needs what it renders: it was not converted, and Roq does not replace it
          */
         boolean needsPorting() {
-            return !isConverted() && headOf == null && reason != null;
+            return !isConverted() && headOf == null;
         }
 
         boolean icons() {
@@ -432,7 +432,7 @@ record GatsbyComponents(Map<String, Outcome> outcomes, String rootLayout, List<J
                 }
                 ReactComponent.Import imported = page.imports().get(root.group(1));
                 String file = imported != null && imported.isLocal() ? resolve(page.file(), imported.from()) : null;
-                if (file != null && (page.jsx() == null || !page.jsx().contains("<" + root.group(1)))) {
+                if (file != null && !usesFrom(page, file) && onlyTitleAndMeta(components.get(file))) {
                     renderedInHead.computeIfAbsent(file, f -> new TreeSet<>()).add(page.file());
                 }
             }
@@ -444,6 +444,41 @@ record GatsbyComponents(Map<String, Outcome> outcomes, String rootLayout, List<J
                 }
             });
             return headOnly;
+        }
+
+        /**
+         * @return true if the JSX of the page renders anything it imports from the file, not just in its Head
+         */
+        private boolean usesFrom(ReactComponent page, String file) {
+            if (page.jsx() == null) {
+                return false;
+            }
+            for (Map.Entry<String, ReactComponent.Import> entry : page.imports().entrySet()) {
+                ReactComponent.Import imported = entry.getValue();
+                if (imported.isLocal() && file.equals(resolve(page.file(), imported.from()))
+                        && Pattern.compile("<" + Pattern.quote(entry.getKey()) + "\\b").matcher(page.jsx()).find()) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /**
+         * @return true if the component renders only a title and meta tags, which Roq's {@code {#seo}} replaces
+         */
+        private static boolean onlyTitleAndMeta(ReactComponent component) {
+            if (component == null || component.jsx() == null || component.jsx().contains("{children}")) {
+                return false;
+            }
+            Matcher tags = Pattern.compile("</?([A-Za-z][\\w.]*)").matcher(component.jsx());
+            boolean any = false;
+            while (tags.find()) {
+                any = true;
+                if (!Set.of("title", "meta", "Helmet").contains(tags.group(1))) {
+                    return false;
+                }
+            }
+            return any;
         }
 
         /**
