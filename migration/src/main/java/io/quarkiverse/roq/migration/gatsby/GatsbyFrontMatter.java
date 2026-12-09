@@ -11,8 +11,8 @@ import io.quarkiverse.roq.migration.engine.TargetSite;
 /**
  * Converts Gatsby front matter to Roq's, and gives the site its index page.
  * <p>
- * Pages without front matter are left alone, so whatever else uses them sees the same files; the layouts give them a
- * title from their file name, and {@code site.page-link=/:path/} a Gatsby-style URL.
+ * Pages without front matter are left alone, so whatever else uses them sees the same files; {@code site.page-title-fallback}
+ * gives them a title from their file name, and {@code site.page-link=/:path/} a Gatsby-style URL.
  */
 final class GatsbyFrontMatter {
 
