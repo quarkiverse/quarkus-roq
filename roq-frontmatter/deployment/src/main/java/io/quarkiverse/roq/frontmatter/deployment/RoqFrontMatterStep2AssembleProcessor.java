@@ -2,10 +2,12 @@ package io.quarkiverse.roq.frontmatter.deployment;
 
 import static io.quarkiverse.roq.frontmatter.deployment.util.RoqFrontMatterAssembleUtils.processTemplate;
 import static io.quarkiverse.roq.frontmatter.deployment.util.RoqFrontMatterLayoutUtils.getIncludeFilter;
+import static io.quarkiverse.roq.frontmatter.deployment.util.RoqFrontMatterScanUtils.buildIgnoredPatterns;
 import static io.quarkiverse.tools.stringpaths.StringPaths.slugify;
 import static io.quarkiverse.tools.stringpaths.StringPaths.toUnixPath;
 
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -230,6 +232,10 @@ public class RoqFrontMatterStep2AssembleProcessor {
         }
         final String id = configuredCollection.id() + "/" + slugify(extractedKey, false, false);
         final String path = id + ".html";
+        if (isIgnored(path, config)) {
+            // Same rule as for scanned files: an ignored page is not generated, so it doesn't need its layout either
+            return;
+        }
         final String layoutId = availableLayouts.resolveCollectionLayoutId(config.theme(), configuredCollection);
         rawPagesProducer.produce(new RoqFrontMatterRawPageBuildItem(
                 TemplateSource.create(
@@ -250,6 +256,12 @@ public class RoqFrontMatterStep2AssembleProcessor {
                 configuredCollection,
                 getIncludeFilter(layoutId, true).apply(""),
                 List.of()));
+    }
+
+    private static boolean isIgnored(String path, RoqSiteConfig config) {
+        final Path p = Path.of(path);
+        return buildIgnoredPatterns(config).stream()
+                .anyMatch(pattern -> p.getFileSystem().getPathMatcher(pattern).matches(p));
     }
 
     private Object convert(DataMappingBuildItem dataMappingBuildItem) {
