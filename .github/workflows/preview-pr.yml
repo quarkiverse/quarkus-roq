@@ -17,24 +17,50 @@ jobs:
     permissions:
       pull-requests: write # Required to update PR status comment
     steps:
+      # The artifacts come from a pull_request run, which may be a fork: treat them as untrusted.
+      # They are extracted outside the workspace so their content never reaches npm/npx resolution.
       - name: Download docs artifact
         uses: actions/download-artifact@v8
         with:
           name: docs
+          path: ${{ runner.temp }}/docs
           github-token: ${{ secrets.GITHUB_TOKEN }}
           run-id: ${{ github.event.workflow_run.id }}
 
-      - name: Store PR id as variable
+      # Accept the PR id only if it is numeric and that PR's head commit is the one that was built.
+      - name: Validate and store PR id
         id: pr
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          PR_ID_FILE: ${{ runner.temp }}/docs/pr-id.txt
         run: |
-          echo "id=$(<pr-id.txt)" >> $GITHUB_OUTPUT
-          rm -f pr-id.txt
+          PR_ID="$(head -c 16 "$PR_ID_FILE" | tr -d '[:space:]')"
+          rm -f "$PR_ID_FILE"
+          if ! [[ "$PR_ID" =~ ^[0-9]+$ ]]; then
+            echo "::error::Invalid PR id in artifact"
+            exit 1
+          fi
+          PR_HEAD_SHA="$(gh api "repos/$REPO/pulls/$PR_ID" --jq '.head.sha')"
+          if [[ "$PR_HEAD_SHA" != "$HEAD_SHA" ]]; then
+            echo "::error::PR #$PR_ID head ($PR_HEAD_SHA) does not match the built commit ($HEAD_SHA)"
+            exit 1
+          fi
+          echo "id=$PR_ID" >> "$GITHUB_OUTPUT"
+
+      - name: Install surge from npm
+        run: npm install --no-save surge@0.24.6
 
       - name: Publishing docs to Surge.sh
         id: deploy
+        env:
+          PR_ID: ${{ steps.pr.outputs.id }}
+          SITE_DIR: ${{ runner.temp }}/docs
+          SURGE_TOKEN: ${{ secrets.SURGE_TOKEN }}
         run: |
           for i in 1 2 3; do
-            npx surge ./ --domain https://quarkiverse-roq-docs-${{ steps.pr.outputs.id }}-preview.surge.sh --token ${{ secrets.SURGE_TOKEN }} && exit 0
+            ./node_modules/.bin/surge "$SITE_DIR" --domain "https://quarkiverse-roq-docs-${PR_ID}-preview.surge.sh" --token "$SURGE_TOKEN" && exit 0
             echo "Attempt $i failed, retrying in 15s..."
             sleep 15
           done
@@ -44,14 +70,19 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: blog
+          path: ${{ runner.temp }}/blog
           github-token: ${{ secrets.GITHUB_TOKEN }}
           run-id: ${{ github.event.workflow_run.id }}
 
       - name: Publishing blog to Surge.sh
         id: deploy-blog
+        env:
+          PR_ID: ${{ steps.pr.outputs.id }}
+          SITE_DIR: ${{ runner.temp }}/blog
+          SURGE_TOKEN: ${{ secrets.SURGE_TOKEN }}
         run: |
           for i in 1 2 3; do
-            npx surge ./ --domain https://quarkiverse-roq-blog-${{ steps.pr.outputs.id }}-preview.surge.sh --token ${{ secrets.SURGE_TOKEN }} && exit 0
+            ./node_modules/.bin/surge "$SITE_DIR" --domain "https://quarkiverse-roq-blog-${PR_ID}-preview.surge.sh" --token "$SURGE_TOKEN" && exit 0
             echo "Attempt $i failed, retrying in 15s..."
             sleep 15
           done
@@ -71,7 +102,7 @@ jobs:
 
       - name: Update PR status comment on failure
         uses: quarkusio/action-helpers@main
-        if: ${{ failure() }}
+        if: ${{ failure() && steps.pr.outputs.id != '' }}
         with:
           action: maintain-one-comment
           github-token: ${{ secrets.GITHUB_TOKEN }}
