@@ -12,7 +12,8 @@ import io.restassured.RestAssured;
 /**
  * Site: {@code ignored-files-site} (resource)
  * <p>
- * Config: {@code site.ignored-files}, whose patterns match the whole path relative to {@code content/} and {@code public/}.
+ * Config: {@code site.ignored-files}, whose patterns match the whole path relative to {@code content/} and {@code public/},
+ * and the path of pages generated from data ({@code <collection>/<id>.html}).
  */
 @DisplayName("Roq FrontMatter - Ignored files")
 public class RoqFrontMatterIgnoredFilesTest {
@@ -20,7 +21,10 @@ public class RoqFrontMatterIgnoredFilesTest {
     @RegisterExtension
     static final QuarkusExtensionTest unitTest = new QuarkusExtensionTest()
             .overrideConfigKey("quarkus.roq.resource-dir", "ignored-files-site")
-            .overrideConfigKey("site.ignored-files", "ignored.html,secret.txt,public/other.txt,wip/**,!_redirects")
+            .overrideConfigKey("site.ignored-files", "ignored.html,secret.txt,public/other.txt,wip/**,events/**,!_redirects")
+            // generated from data, ignored, so the layout is never needed
+            .overrideConfigKey("site.collections.events.from-data.id-key", "id")
+            .overrideConfigKey("site.collections.events.layout", "this-layout-does-not-exist")
             .withApplicationRoot((jar) -> jar
                     .addAsResource("ignored-files-site"));
 
@@ -34,6 +38,12 @@ public class RoqFrontMatterIgnoredFilesTest {
     @DisplayName("A page that no pattern matches is published")
     public void testOtherPageIsPublished() {
         RestAssured.when().get("/visible").then().log().ifValidationFails().statusCode(200).body(containsString("visible"));
+    }
+
+    @Test
+    @DisplayName("Ignored pages generated from data are not published, and their missing layout is not an error")
+    public void testIgnoredDataPages() {
+        RestAssured.when().get("/events/hello-lads/").then().log().ifValidationFails().statusCode(404);
     }
 
     @Test
