@@ -511,7 +511,7 @@ public class RoqEditorJsonRPCService {
                 .post(uri.getPort(), uri.getHost(), uri.getPath())
                 .putHeader("Content-Type", "application/json")
                 .putHeader("Accept", "application/json")
-                .sendJsonObject(payload, ar -> {
+                .sendJsonObject(payload).onComplete(ar -> {
                     if (ar.failed()) {
                         future.completeExceptionally(new RuntimeException("Assistant request failed", ar.cause()));
                     } else if (ar.result().statusCode() != 200) {
