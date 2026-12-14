@@ -73,4 +73,12 @@ public interface RoqGeneratorConfig {
      */
     @WithDefault("10")
     int requestRetry();
+
+    /**
+     * Log every generated file at INFO level.
+     * When disabled, individual files are only logged at DEBUG level.
+     * A summary is always logged at the end of the generation.
+     */
+    @WithDefault("true")
+    boolean verbose();
 }
