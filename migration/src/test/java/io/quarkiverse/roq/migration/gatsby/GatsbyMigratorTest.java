@@ -361,8 +361,8 @@ class GatsbyMigratorTest {
 
                 # Roq builds the site in target/
                 target/""");
-        assertThat(GatsbyContent.BUILD_OUTPUT.matcher("/public/").matches()).isTrue();
-        assertThat(GatsbyContent.BUILD_OUTPUT.matcher("site/public").matches()).isFalse();
+        assertThat(SiteFiles.BUILD_OUTPUT.matcher("/public/").matches()).isTrue();
+        assertThat(SiteFiles.BUILD_OUTPUT.matcher("site/public").matches()).isFalse();
     }
 
     @Test
