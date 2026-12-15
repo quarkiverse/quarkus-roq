@@ -8,6 +8,9 @@ import java.util.TreeMap;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+
 import io.quarkiverse.roq.migration.SiteFiles;
 import io.quarkiverse.roq.migration.engine.TargetSite;
 
@@ -36,6 +39,8 @@ final class HugoContent {
         moveStaticFiles(site);
         useContentDirectory(config, site);
         keepDefaultLanguage(config, site);
+        renameSectionPages(site);
+        writeHomePage(config, site);
         SiteFiles.ignoreRoqOutput(dir, site.report());
     }
 
@@ -59,7 +64,7 @@ final class HugoContent {
     /**
      * Hugo takes its pages from the {@code contentDir} of its configuration, often {@code content/en} for a site with
      * one language, and builds their URLs from there. Roq takes them from {@code content/}, so the directory becomes it
-     * and what else was in {@code content/} is left out.
+     * and what else was in {@code content/} is removed.
      */
     private static void useContentDirectory(HugoConfig config, TargetSite site) throws IOException {
         Path dir = site.dir();
@@ -91,14 +96,51 @@ final class HugoContent {
     }
 
     /**
+     * Hugo's {@code _index.md} is the page of a section, and of the site for the one at the top. Roq ignores the files
+     * that start with an underscore, and shows an {@code index.md} at the URL of its folder.
+     */
+    private static void renameSectionPages(TargetSite site) throws IOException {
+        int renamed = 0;
+        Path content = site.dir().resolve("content");
+        for (Path file : SiteFiles.files(content, p -> p.getFileName().toString().startsWith("_index."))) {
+            Path index = file.resolveSibling(file.getFileName().toString().substring(1));
+            if (Files.exists(index)) {
+                site.report().todo("content/" + SiteFiles.relativePath(content, file) + " was not renamed because "
+                        + index.getFileName() + " exists, so Roq ignores it: merge the two by hand");
+            } else {
+                Files.move(file, index);
+                renamed++;
+            }
+        }
+        if (renamed > 0) {
+            site.report().info("Renamed the _index pages of " + renamed + " sections to index");
+        }
+    }
+
+    /**
+     * Roq has no site without a home page, and a Hugo site often has none in {@code content/}, as its theme builds it.
+     */
+    private static void writeHomePage(HugoConfig config, TargetSite site) throws IOException {
+        Path content = site.dir().resolve("content");
+        if (!SiteFiles.files(content, p -> p.getParent().equals(content) && p.getFileName().toString().startsWith("index."))
+                .isEmpty()) {
+            return;
+        }
+        ObjectNode data = JsonNodeFactory.instance.objectNode().put("title", config.title() != null ? config.title() : "Home");
+        Files.createDirectories(content);
+        Files.writeString(content.resolve("index.md"), HugoFrontMatter.render(data, ""));
+        site.report().todo("Write the home page in content/index.md, which has only the title of the site: Hugo built it "
+                + "from a template of the theme");
+    }
+
+    /**
      * Hugo puts a page's language before its extension, as in {@code index.pt.md}. Roq has no multiple languages yet,
      * so the pages in the default language lose the suffix and the others are left out. The other files, such as an
      * image next to a page, keep their names, as Hugo publishes them and the pages refer to them with the suffix.
      */
     private static void keepDefaultLanguage(HugoConfig config, TargetSite site) throws IOException {
         Map<String, Integer> leftOut = new TreeMap<>();
-        Path content = site.dir().resolve("content");
-        for (Path file : SiteFiles.files(content, p -> true)) {
+        for (Path file : SiteFiles.files(site.dir().resolve("content"), p -> true)) {
             String name = file.getFileName().toString();
             int extension = name.lastIndexOf('.');
             int suffix = extension > 0 ? name.lastIndexOf('.', extension - 1) : -1;
@@ -110,7 +152,7 @@ final class HugoContent {
                 continue;
             }
             if (language.equals(config.defaultLanguage())) {
-                keepInDefaultLanguage(file, name, suffix, extension, content, site);
+                keepInDefaultLanguage(file, name, suffix, extension, site);
             } else {
                 Files.delete(file);
                 leftOut.merge(language, 1, Integer::sum);
@@ -125,16 +167,17 @@ final class HugoContent {
         }
     }
 
-    private static void keepInDefaultLanguage(Path file, String name, int suffix, int extension, Path content,
-            TargetSite site) throws IOException {
+    private static void keepInDefaultLanguage(Path file, String name, int suffix, int extension, TargetSite site)
+            throws IOException {
         if (!PAGE_EXTENSION.matcher(name.substring(extension + 1)).matches()) {
             return;
         }
+        Path content = site.dir().resolve("content");
         Path target = file.resolveSibling(name.substring(0, suffix) + name.substring(extension));
         if (Files.exists(target)) {
-            site.report().todo("Kept both content/" + SiteFiles.relativePath(content, file) + " and "
-                    + "content/" + SiteFiles.relativePath(content, target) + ": the default language has the page "
-                    + "without a suffix too. Remove the one you do not want");
+            site.report().todo("Kept both content/" + SiteFiles.relativePath(content, file) + " and content/"
+                    + SiteFiles.relativePath(content, target) + ": the default language has the page without a suffix "
+                    + "too. Remove the one you do not want");
             return;
         }
         Files.move(file, target);

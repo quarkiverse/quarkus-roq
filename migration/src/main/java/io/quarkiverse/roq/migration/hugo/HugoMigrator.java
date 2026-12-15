@@ -16,8 +16,8 @@ import io.quarkiverse.roq.migration.engine.TargetSite;
  * Migrates a Hugo site to Roq.
  * <p>
  * It names the Roq project and, from {@code baseURL}, the site to compare the migrated one with, moves the pages and
- * static files into the Roq layout and converts the front matter. Every other stage is still to do, and the migration
- * says so.
+ * static files into the Roq layout, converts the front matter, the configuration it needs to build, the Markdown and the
+ * assets. The templates, shortcodes, menus and permalinks are still to do, and the migration says so.
  */
 public class HugoMigrator extends SiteMigrator {
 
@@ -54,8 +54,8 @@ public class HugoMigrator extends SiteMigrator {
     @Override
     protected void restructure(TargetSite site) throws Exception {
         HugoContent.move(config, site);
-        site.report().todo("Convert the Hugo templates, configuration and shortcodes: the migration has only moved the "
-                + "pages and static files and converted the front matter so far");
+        site.report().todo("Convert the Hugo templates, shortcodes, menus and permalinks: the migration has not "
+                + "converted them yet");
     }
 
     @Override
@@ -63,11 +63,9 @@ public class HugoMigrator extends SiteMigrator {
         HugoFrontMatter.convert(site);
     }
 
-    /**
-     * Nothing to convert yet.
-     */
     @Override
-    protected void convertConfig(TargetSite site) {
+    protected void convertConfig(TargetSite site) throws Exception {
+        HugoSiteConfig.write(config, site);
     }
 
     /**
@@ -77,18 +75,14 @@ public class HugoMigrator extends SiteMigrator {
     protected void convertTemplates(TargetSite site) {
     }
 
-    /**
-     * Nothing to convert yet.
-     */
     @Override
-    protected void convertContent(TargetSite site) {
+    protected void convertContent(TargetSite site) throws Exception {
+        HugoQuteSyntax.convert(site);
     }
 
-    /**
-     * Nothing to convert yet.
-     */
     @Override
-    protected void convertAssets(TargetSite site) {
+    protected void convertAssets(TargetSite site) throws Exception {
+        HugoAssets.copy(site);
     }
 
     /**

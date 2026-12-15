@@ -3,6 +3,7 @@ package io.quarkiverse.roq.migration.hugo;
 import java.io.IOException;
 import java.nio.charset.CharacterCodingException;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
@@ -12,6 +13,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -37,10 +39,11 @@ import io.quarkiverse.roq.migration.engine.TargetSite;
  */
 final class HugoFrontMatter {
 
-    private static final Pattern JSON_START = Pattern.compile("\\A\\{\\s*[\"}]");
     private static final Pattern PAGE = Pattern.compile(".*\\.(md|markdown|html|adoc)", Pattern.CASE_INSENSITIVE);
     private static final Pattern TOML = Pattern.compile("\\A\\+\\+\\+[ \\t]*\\R(.*?)^\\+\\+\\+[ \\t]*(?:\\R|\\z)",
             Pattern.DOTALL | Pattern.MULTILINE);
+    private static final String IMAGES_DIRECTORY = "images/";
+    private static final Pattern JSON_START = Pattern.compile("\\A\\{\\s*[\"}]");
     private static final DateTimeFormatter ROQ_DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss Z");
     private static final DateTimeFormatter ROQ_LOCAL_DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
@@ -60,6 +63,8 @@ final class HugoFrontMatter {
 
     static void convert(TargetSite site) throws IOException {
         Path content = site.dir().resolve("content");
+        Predicate<String> siteFile = path -> isFile(site.dir().resolve("public"), path)
+                || isFile(site.dir().resolve("assets"), path);
         int converted = 0;
         int withoutLayout = 0;
         int renamedLinks = 0;
@@ -97,12 +102,11 @@ final class HugoFrontMatter {
             }
             boolean hadLayout = keys.has("layout");
             boolean hadLink = keys.has("link");
-            ObjectNode data = adapt(keys);
+            ObjectNode data = adapt(keys, siteFile);
             if (page.yaml() && data.equals(original)) {
                 continue;
             }
-            Files.writeString(file, "---\n" + (data.isEmpty() ? "" : YAML.writeValueAsString(data)) + "---\n"
-                    + page.body());
+            Files.writeString(file, render(data, page.body()));
             if (!page.yaml()) {
                 converted++;
             }
@@ -124,6 +128,13 @@ final class HugoFrontMatter {
             site.report().todo("Removed the layout from " + withoutLayout + " pages: it names a Hugo template, which Roq "
                     + "cannot use. Give them a Roq layout once the templates are converted");
         }
+    }
+
+    /**
+     * @return the page as Roq reads it: the data as YAML front matter, then the body
+     */
+    static String render(ObjectNode data, String body) throws JsonProcessingException {
+        return "---\n" + (data.isEmpty() ? "" : YAML.writeValueAsString(data)) + "---\n" + body;
     }
 
     /**
@@ -156,6 +167,10 @@ final class HugoFrontMatter {
         return yaml.isBlank() ? JSON.createObjectNode() : object(YAML.readTree(yaml));
     }
 
+    private static ObjectNode object(JsonNode node) {
+        return node instanceof ObjectNode object ? object : JSON.createObjectNode();
+    }
+
     /**
      * Hugo reads the keys of the front matter whatever their case, and gives them to the templates in lower case.
      */
@@ -171,15 +186,12 @@ final class HugoFrontMatter {
         return lower;
     }
 
-    private static ObjectNode object(JsonNode node) {
-        return node instanceof ObjectNode object ? object : JSON.createObjectNode();
-    }
-
     /**
      * Renames the {@code url} to the {@code link} Roq calls it, and a Hugo {@code link} parameter out of its way, writes
-     * the date as Roq reads it, and drops the layout.
+     * the date as Roq reads it, drops the layout, and writes the {@code image} as Roq looks it up when the site has the
+     * file.
      */
-    private static ObjectNode adapt(ObjectNode data) {
+    private static ObjectNode adapt(ObjectNode data, Predicate<String> siteFile) {
         ObjectNode adapted = JSON.createObjectNode();
         for (Map.Entry<String, JsonNode> field : data.properties()) {
             String key = field.getKey();
@@ -195,9 +207,29 @@ final class HugoFrontMatter {
             if (key.equals("date") && value.isTextual()) {
                 value = JSON.getNodeFactory().textNode(roqDate(value.asText()));
             }
+            if (key.equals("image") && value.isTextual() && siteFile.test(value.asText())) {
+                value = JSON.getNodeFactory().textNode(roqImage(value.asText()));
+            }
             adapted.set(key, value);
         }
         return adapted;
+    }
+
+    /**
+     * Roq finds a name in its images directory, {@code images/} unless set, and takes one that starts with a slash from
+     * the site root, where Hugo takes every image from the site root.
+     */
+    private static String roqImage(String path) {
+        return path.startsWith(IMAGES_DIRECTORY) ? path.substring(IMAGES_DIRECTORY.length()) : "/" + path;
+    }
+
+    private static boolean isFile(Path base, String path) {
+        try {
+            return !path.startsWith("/") && Files.isRegularFile(base.resolve(path).normalize())
+                    && base.resolve(path).normalize().startsWith(base);
+        } catch (InvalidPathException e) {
+            return false;
+        }
     }
 
     /**
