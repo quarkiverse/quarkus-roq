@@ -599,7 +599,7 @@ class HugoMigratorTest {
                 hardstatus string '%{= kG}[ %{G}%H ]'
                 ```
 
-                Kept: \\{#kept} {{< youtube abc >}} {name}
+                Kept: \\{#kept} {{< custom abc >}} {name}
                 """);
 
         migrate();
@@ -607,22 +607,159 @@ class HugoMigratorTest {
         assertThat(out.resolve("content/notes.md")).content()
                 .contains("See \\{#myid} and \\{/if} and \\{!c!} and \\{@x}.")
                 .contains("## Code \\{#id}\n\\{#each x}\nhardstatus string '%\\{= kG}[ %{G}%H ]'\n")
-                .contains("Kept: \\{#kept} {{< youtube abc >}} {name}");
+                .contains("Kept: \\{#kept} {{< custom abc >}} {name}");
     }
 
     @Test
     void leavesAPageThatStartsWithAShortcodeAlone() throws Exception {
         write("hugo.toml", "title = 'Jane Doe'\n");
-        write("content/video.md", "{{< youtube abc >}}\n");
+        write("content/video.md", "{{< custom abc >}}\n");
 
         MigrationResult result = migrate();
 
-        assertThat(out.resolve("content/video.md")).hasContent("{{< youtube abc >}}\n");
-        assertThat(result.actionItems()).extracting(item -> item.message()).noneMatch(message -> message.contains("video.md"));
+        assertThat(out.resolve("content/video.md")).hasContent("{{< custom abc >}}\n");
+        assertThat(result.actionItems()).extracting(item -> item.message())
+                .noneMatch(message -> message.contains("video.md") && message.contains("front matter"));
     }
 
     private static JsonNode frontMatter(String page) throws IOException {
         return FrontMatter.read(new YAMLMapper(), page);
+    }
+
+    private String page(String body) {
+        return "---\ntitle: T\n---\n" + body + "\n";
+    }
+
+    @Test
+    void turnsARefIntoTheUrlOfThePageWhateverTheFormOfThePath() throws Exception {
+        write("hugo.toml", "title = 'Jane Doe'\n");
+        write("content/posts/a/index.md", page("""
+                [1]({{< ref "/posts/b" >}}) [2]({{% relref "b/index.md" %}}) [3]({{< ref "../c.md#part" >}})
+                [4]({{< ref path="/posts/b/index.pt.md" >}}) [5]({{< ref "c" >}})
+                """));
+        write("content/posts/b/index.md", page("B"));
+        write("content/posts/c.md", page("C"));
+        write("content/_index.md", page("Home"));
+
+        migrate();
+
+        assertThat(out.resolve("content/posts/a/index.md")).content()
+                .contains("[1]({=site.page('posts/b/index.md').url})")
+                .contains("[2]({=site.page('posts/b/index.md').url})")
+                .contains("[3]({=site.page('posts/c.md').url}#part)")
+                .contains("[4]({=site.page('posts/b/index.md').url})")
+                .contains("[5]({=site.page('posts/c.md').url})");
+    }
+
+    @Test
+    void leavesARefToAMissingPageAsItIsAndReportsIt() throws Exception {
+        write("hugo.toml", "title = 'Jane Doe'\n");
+        write("content/posts/a.md", page("[x]({{< ref \"/posts/gone\" >}}) and {{< ref path=\"/posts/b\" lang=\"de\" >}}"));
+        write("content/posts/b.md", page("B"));
+
+        MigrationResult result = migrate();
+
+        assertThat(out.resolve("content/posts/a.md")).content().contains("[x]({{< ref \"/posts/gone\" >}})")
+                .contains("{{< ref path=\"/posts/b\" lang=\"de\" >}}");
+        assertThat(result.actionItems()).extracting(item -> item.message())
+                .anyMatch(message -> message.contains("content/posts/a.md") && message.contains("/posts/gone"))
+                .anyMatch(message -> message.contains("content/posts/a.md") && message.contains("lang"));
+    }
+
+    @Test
+    void embedsAYoutubeAndAVimeoVideoWithAnIframe() throws Exception {
+        write("hugo.toml", "title = 'Jane Doe'\n");
+        write("content/v.md", page("""
+                {{< youtube Q7LuaSyJM7o >}}
+
+                {{% youtube id="abc" start=30 end=60 title="A talk" %}}
+
+                {{< vimeo 19899678 >}}
+                """));
+
+        MigrationResult result = migrate();
+
+        assertThat(out.resolve("content/v.md")).content()
+                .contains("src=\"https://www.youtube.com/embed/Q7LuaSyJM7o\"")
+                .contains("src=\"https://www.youtube.com/embed/abc?start=30&end=60\"")
+                .contains("title=\"A talk\"")
+                .contains("src=\"https://player.vimeo.com/video/19899678\"")
+                .doesNotContain("{{");
+        assertThat(result.actionItems()).extracting(item -> item.message()).noneMatch(message -> message.contains("youtube"));
+    }
+
+    @Test
+    void turnsAHighlightShortcodeIntoAFencedCodeBlock() throws Exception {
+        write("hugo.toml", "title = 'Jane Doe'\n");
+        write("content/h.md", page("""
+                {{< highlight php "linenos=table" >}}
+                <?php echo "{=x}"; ?>
+                {{< /highlight >}}
+                """));
+
+        migrate();
+
+        assertThat(out.resolve("content/h.md")).content().contains("```php\n<?php echo \"\\{=x}\"; ?>\n```\n")
+                .doesNotContain("highlight");
+    }
+
+    @Test
+    void turnsAFigureIntoHtmlWithItsCaption() throws Exception {
+        write("hugo.toml", "title = 'Jane Doe'\n");
+        write("content/f.md",
+                page("{{< figure src=\"/img/a.png\" alt=\"An \\\"A\\\"\" caption=\"Seen <here>\" link=\"/x\" >}}"));
+
+        migrate();
+
+        assertThat(out.resolve("content/f.md")).content()
+                .contains("<figure><a href=\"/x\"><img src=\"/img/a.png\" alt=\"An &quot;A&quot;\"></a>"
+                        + "<figcaption>Seen &lt;here&gt;</figcaption></figure>")
+                .doesNotContain("{{");
+    }
+
+    @Test
+    void leavesTheOtherShortcodesAsTheyAreAndNamesThemWithTheirPages() throws Exception {
+        write("hugo.toml", "title = 'Jane Doe'\n");
+        write("content/a.md", page("{{< tabs >}}{{< tab \"X\" >}}one{{< /tab >}}{{< /tabs >}} {{% param \"k\" %}}"));
+        write("content/b.md", page("{{< tabs >}}"));
+
+        MigrationResult result = migrate();
+
+        assertThat(out.resolve("content/a.md")).content().contains("{{< tabs >}}{{< tab \"X\" >}}one{{< /tab >}}{{< /tabs >}}");
+        assertThat(result.actionItems()).extracting(item -> item.message())
+                .anyMatch(message -> message.contains("tabs") && message.contains("content/a.md")
+                        && message.contains("content/b.md"))
+                .anyMatch(message -> message.contains("param") && message.contains("content/a.md"));
+    }
+
+    @Test
+    void leavesShortcodesInCodeAndShowsTheEscapedOnesAsHugoDoes() throws Exception {
+        write("hugo.toml", "title = 'Jane Doe'\n");
+        write("content/c.md", page("""
+                Write {{</* youtube id */>}} to embed.
+
+                ```
+                {{</* ref "x" */>}}
+                {{< youtube abc >}}
+                ```
+                """));
+
+        migrate();
+
+        assertThat(out.resolve("content/c.md")).content()
+                .contains("Write {{< youtube id >}} to embed.")
+                .contains("```\n{{< ref \"x\" >}}\n{{< youtube abc >}}\n```");
+    }
+
+    @Test
+    void doesNotEscapeTheExpressionItGeneratesButEscapesTheOneAround() throws Exception {
+        write("hugo.toml", "title = 'Jane Doe'\n");
+        write("content/b.md", page("B"));
+        write("content/a.md", page("{=x} [b]({{< ref \"b\" >}}) {=y}"));
+
+        migrate();
+
+        assertThat(out.resolve("content/a.md")).content().contains("\\{=x} [b]({=site.page('b.md').url}) \\{=y}");
     }
 
     private void write(String name, String content) throws IOException {
@@ -724,11 +861,11 @@ class HugoMigratorTest {
     @Test
     void leavesAPageWithoutFrontMatterThatStartsWithAShortcodeAlone() throws Exception {
         write("hugo.toml", "title = 'Jane Doe'\n");
-        write("content/a.md", "{{< figure src=\"a.png\" >}}\n");
+        write("content/a.md", "{{< custom src=\"a.png\" >}}\n");
 
         MigrationResult result = migrate();
 
-        assertThat(out.resolve("content/a.md")).hasContent("{{< figure src=\"a.png\" >}}\n");
+        assertThat(out.resolve("content/a.md")).hasContent("{{< custom src=\"a.png\" >}}\n");
         assertThat(result.actionItems()).extracting(item -> item.message())
                 .noneMatch(message -> message.contains("Could not read the front matter"));
     }
