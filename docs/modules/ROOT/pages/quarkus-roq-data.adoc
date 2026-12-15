@@ -184,6 +184,92 @@ Data beans are named and can be accessed from any Qute template using the `cdi` 
 
 NOTE: For type-safety, use a `@DataMapping` bean and access it using the `cdi` namespace.
 
+[[testing-with-fixture-data]]
+== Testing with fixture data
+
+To test pages against controlled hand-written data instead of the real data files, replace the data bean in a `@QuarkusTest`.
+A `@DataMapping` record is a regular CDI bean for injection purposes (Roq registers it as a `@Singleton` synthetic bean; mapped classes are `@ApplicationScoped`), and a CDI `@Alternative` with a priority overrides it.
+Synthetic beans can also be used in this way.
+
+Declare the alternative as a producer method on a `QuarkusTestProfile`, so that it only exists while that profile is in use and all other tests keep the real data:
+
+[source,java]
+----
+import jakarta.annotation.Priority;
+import jakarta.enterprise.inject.Alternative;
+import jakarta.enterprise.inject.Produces;
+import jakarta.inject.Singleton;
+
+import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.junit.QuarkusTestProfile;
+import io.quarkus.test.junit.TestProfile;
+
+@QuarkusTest
+@TestProfile(AuthorsFixtureTest.Profile.class)
+class AuthorsFixtureTest {
+
+    // @Test methods fetching a page and asserting on the fixture authors
+
+    public static class Profile implements QuarkusTestProfile {
+
+        @Produces
+        @Singleton
+        @Alternative
+        @Priority(1)
+        Authors authors() {
+            return new Authors(Map.of("jane", new Authors.Author("Jane Doe", "https://example.com/jane")));
+        }
+    }
+}
+----
+
+The producer returns the same `@DataMapping` record type (here `Authors`) and replaces the bean wherever it is injected.
+Use the same scope as the real bean (`@Singleton` for records, `@ApplicationScoped` for classes).
+
+// Tracked by https://github.com/quarkusio/quarkus/issues/59411, remove this when that is fixed
+IMPORTANT: Only injection points see the alternative. A template that reads the named data bean directly (`{=cdi:authors...}`) still renders the real data, and giving the alternative the same `@Named` fails the Qute validation with a `Duplicate key` error. Have the page read the data through a CDI bean that injects the data bean (for example a `@Named @ApplicationScoped` view-model), and the fixture is used.
+
+A bean declared by a test profile is only taken into account when that profile is used; see https://quarkus.io/guides/getting-started-testing#writing-a-profile[Writing a profile] in the Quarkus testing guide, and https://quarkus.io/guides/getting-started-testing#mock-cdi-alternative[CDI alternatives] for the `@Alternative` approach.
+
+The same works with `@RoqAndRoll` (see the https://iamroq.dev/docs/advanced/#testing[Testing section of the Roq guide,window=_blank]): add `@TestProfile` to a `@QuarkusTest @RoqAndRoll` class and the site is generated using the alternative.
+In `@RoqAndRoll` tests the profile must also select the `roq-and-roll` config profile if your application relies on it (as `RoqAndRollTest` in the Roq integration tests does).
+
+=== Choosing a strategy
+
+
+[cols="2,2,2,2,2",options="header"]
+|===
+| Strategy | Mapped record (`@Singleton`) | Mapped class (`@ApplicationScoped`) | With `@RoqAndRoll` | Restarts the app
+
+| `@Alternative @Priority(1)` producer on a `QuarkusTestProfile`
+| Works
+| Works
+| Works (generated output uses the fixture)
+| Yes, once per distinct profile
+
+| `QuarkusMock.installMockForType(...)`, see https://quarkus.io/guides/getting-started-testing#quarkus_mock[QuarkusMock]
+| Fails: `Given instance (...) is not a client proxy, only normal scoped beans may be mocked`
+| Works, per test, reset automatically after the test
+| Generated output does not reflect the mock: the site is generated before any `@BeforeEach` or test method runs
+| No
+
+| `@InjectMock` (`quarkus-junit-mockito`)
+| Fails, also with `@MockitoConfig(convertScopes = true)`: `Invalid use of io.quarkus.test.InjectMock - the injected bean does not declare a CDI normal scope but: jakarta.inject.Singleton`
+| Works
+| Generated output does not reflect the mock (it showed the real data)
+| No
+|===
+
+Use the alternative on a profile when you need `@RoqAndRoll`, when the data is a record, or when you want the real data-bean-to-consumer wiring exercised.
+Use `QuarkusMock` or `@InjectMock` on a mapped class for per-test data in plain `@QuarkusTest` tests when you want to avoid the restart.
+Using a different test profile restarts the application, which makes the tests slower and uses more memory if you have a large site (see https://quarkus.io/guides/getting-started-testing#testing_different_profiles[Testing different profiles]).
+Each `@RoqAndRoll` class also regenerates the whole site, so a class with its own profile costs a restart plus a full generation.
+
+[NOTE]
+====
+A profile cannot swap the data directory: data files are read at build time, and Roq merges data files with local project files taking precedence over classpath resources. Use `@Alternative`s to control test data.
+====
+
 [[standalone-installation]]
 == Standalone installation
 

@@ -185,6 +185,26 @@ writer.save(authors, Path.of("x.yml"));  // explicit target, format from the ext
 - `save(bean)` only works for local project files (the Roq site `data/` directory): data from classpath resources (a theme, `src/main/resources`) can't be saved. It also fails if the source file no longer exists (e.g. the app runs away from the project it was built from).
 - In dev mode, saving a data file triggers a live reload.
 
+### Testing with Fixture Data
+
+To test against small hand-written data, replace a `@DataMapping` bean in a `@QuarkusTest` with a CDI alternative produced by a `QuarkusTestProfile` (the bean then only exists when that profile is used):
+
+```java
+public static class Profile implements QuarkusTestProfile {
+    @Produces @Singleton @Alternative @Priority(1)
+    Authors authors() {
+        return new Authors(Map.of("jane", new Authors.Author("Jane Doe", "https://example.com/jane")));
+    }
+}
+```
+
+- Use `@Singleton` for records, `@ApplicationScoped` for classes (the scopes of the Roq synthetic beans).
+- Only injection points see the alternative: a template reading `cdi:<name>` directly still shows the real data, so have pages read through a consumer bean that injects the data bean.
+- A different profile restarts the app; the alternative must live in `src/test/java`.
+- Also works with `@QuarkusTest @RoqAndRoll @TestProfile(...)`; each `@RoqAndRoll` class regenerates the whole site, so keep such classes few.
+- `QuarkusMock` / `@InjectMock` work on mapped classes in plain `@QuarkusTest` (no restart) but not on records (`@Singleton`, even with `convertScopes = true`), and their mocks are not seen by `@RoqAndRoll` generation.
+- Swapping the data directory via a profile does not work: data is read at build time and local files win over classpath resources.
+
 ### Common Pitfalls
 
 - **Name must match annotation value** — `@DataMapping("authors")` requires a file named `authors.yaml`/`.yml`/`.json` in `data/`, or a directory named `authors/` for `ARRAY_DIR`/`OBJECT_DIR`.
