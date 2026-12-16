@@ -67,7 +67,8 @@ Key fields:
 - **date** — Page date. For collection documents, can also be parsed from filename (`YYYY-MM-DD-slug.md`)
 - **tags** — String or array of tags
 - **author** — Author identifier
-- **lang** — Language/locale of the page (e.g. `fr`, `en-US`). Drives the rendered `<html lang="...">` attribute and the `og:locale` SEO meta tag. Resolution order: page `lang` → site `lang` (set in the index page frontmatter) → the JVM default locale. This is independent of `site.defaultLocale`, which only controls the fallback locale used for locale-aware date formatting (`page.date.shortDate`, etc.)
+- **lang** — Language/locale of the page (e.g. `fr`, `en-US`). Drives the rendered `<html lang="...">` attribute and the `og:locale` SEO meta tag. Resolution order: page `lang` → site `lang` (set in the index page frontmatter) → `site.default-locale` → the JVM default locale
+- **translation-of** — Links multiple post files into a multilingual translation group. Suffix naming (`index.<lang>.<ext>`) in directory-based posts can be used instead
 - **html-class** / **body-class** — CSS classes rendered on `<html>` / `<body>` by `roq-base/default`. Can be set on a page, or on a layout to apply a default to every page using it; a page's own value replaces the layout's, like any other frontmatter key. No attribute is rendered when neither is set
 - **robots** — Value rendered as `<meta name="robots">` in the HTML head by the built-in `{#seo page site /}` tag (e.g. `noindex`, `nofollow`, `noindex, nofollow`). Use it to keep drafts, internal docs, or staging pages out of search engine indexes. The meta tag is only emitted when the key is set on the page, or as `noindex` when `no-index-all` is `true`
 - **no-index-all** — `true` to keep the page out of every index at once: sitemap, llms.txt, search index and future indexation plugins. It also defaults `robots` to `noindex`. A plugin key on the same page (`sitemap: true`, `llmstxt: true`, `search: true`) wins over it
@@ -204,6 +205,17 @@ The layout template accesses data fields via `page.data`:
 - `posts.sortBy(key, reverse)` — sort by frontmatter key
 - `posts.sortByDate(reverse)` — sort by date
 
+#### Multilingual Posts
+
+Roq supports publishing collection posts in multiple languages (translations currently apply only to collection documents):
+- **Directory-based with language suffix (Recommended)**: `content/posts/my-post/index.adoc` (default variant) and `index.fr.adoc` (French translation). Images and attachments in the directory are shared across all variants.
+- **Frontmatter-based**: specify `translation-of: my-post` and `lang: fr` in frontmatter to link separate files into a translation group.
+- **URLs & Slugs**: by default, translations are served at `/<lang>/<collection>/<slug>/` using their own translated slug. An explicit `link:` in the translation frontmatter (e.g. `link: /posts/en/:slug/`) overrides this.
+- **Collections & Pagination**: only the default-language variant is listed in collections, pagination, and the main RSS feed. Translations are included in search (`lunr`), sitemap, and `llms.txt`.
+- **Language Catalogue & Configuration**: built-in support for 23 languages (ISO 639-1). Configure default locale with `site.default-locale=en` and add extra supported languages with `site.languages=ca,eu,pt-BR`.
+- **Theme & Switcher**: post layouts include `partials/roq-default/language-switcher.html` which iterates over `page.translations` (`{translation.flag} {translation.label}`).
+- **SEO**: Roq automatically adds `<link rel="alternate" hreflang="..." href="..." />` and `<meta property="og:locale:alternate" content="..." />` tags to `<head>`.
+
 ### Pagination
 
 Enable pagination in a page's frontmatter:
@@ -286,6 +298,9 @@ paginate:
 - `page.contentAbstract` — first 75 words of rendered content (HTML stripped)
 - `page.contentAbstract(n)` — first N words of rendered content (HTML stripped)
 - `page.rawTemplate` — the raw generated Qute template for this page
+- `page.lang` — language of the page (e.g. "en", "fr"). Fallback: page `lang` → site `lang` → `site.default-locale` → JVM default
+- `page.isTranslation` — boolean, `true` if this page is a translation variant of a multilingual post
+- `page.translations` — list of other language variants (`Translation`: `lang`, `label`, `flag`, `url`)
 - `page.sourcePath` — source file relative path (e.g. `posts/my-post.md`)
 - `page.sourceFileName` — file name only
 - `page.baseFileName` — file name without extension
@@ -454,7 +469,8 @@ Content helpers:
 site.url=http://localhost:8080
 site.draft=true                    # Show draft pages
 site.future=true                   # Show future-dated documents
-site.defaultLocale=en              # Default locale for date formatting (see also 'lang' frontmatter key)
+site.defaultLocale=en              # Default locale for date formatting and default variant (see also 'lang' frontmatter key)
+site.languages=ca,eu,pt-BR         # Extra supported languages for translations beyond the built-in catalogue
 site.draftDirectory=drafts         # Folder name for drafts
 site.slugifyFiles=true             # Slugify static file names for SEO
 site.escaped-pages=posts/escaped** # Skip Qute parsing for matched pages

@@ -80,11 +80,11 @@ public interface RoqFrontMatterKeys {
     /**
      * Language/locale — e.g. {@code lang: fr}. Drives the rendered {@code <html lang="...">} attribute and the
      * {@code og:locale} SEO meta tag. Resolution order: page {@code lang} → site {@code lang} (from the index
-     * page frontmatter) → the JVM default locale.
+     * page frontmatter) → {@code site.default-locale} → the JVM default locale.
      * <br>
      * ▸ Scope: site / page / document
      * <br>
-     * ▸ Access: {@code page.data.getString("lang")} · {@code site.data.getString("lang")}
+     * ▸ Access: {@code page.data.getString("lang")} · {@code site.data.getString("lang")} · {@code page.lang()}
      */
     String LANG = "lang";
 

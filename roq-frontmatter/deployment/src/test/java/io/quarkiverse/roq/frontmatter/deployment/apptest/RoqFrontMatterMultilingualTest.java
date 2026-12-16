@@ -67,28 +67,28 @@ public class RoqFrontMatterMultilingualTest {
     public void testDefaultVariantLangAndTranslations() {
         RestAssured.when().get("/posts/mon-article/").then().statusCode(200).log().ifValidationFails()
                 .body(containsString("data-lang=\"fr\""))
-                .body(containsString("href=\"/en/posts/mon-article/\">🇬🇧 en</a>"));
+                .body(containsString("href=\"/en/posts/my-article/\">🇬🇧 en</a>"));
     }
 
     @Test
-    @DisplayName("Translation is served under the language prefix with the default variant's slug")
+    @DisplayName("Translation is served under the language prefix with its own slug")
     public void testTranslationUrl() {
-        RestAssured.when().get("/en/posts/mon-article/").then().statusCode(200).log().ifValidationFails()
+        RestAssured.when().get("/en/posts/my-article/").then().statusCode(200).log().ifValidationFails()
                 .body(containsString("My article"))
                 .body(containsString("data-lang=\"en\""))
                 .body(containsString("href=\"/posts/mon-article/\""));
     }
 
     @Test
-    @DisplayName("Translation does not take its slug from its own title")
-    public void testTranslationNotAtOwnTitleSlug() {
-        RestAssured.when().get("/en/posts/my-article/").then().statusCode(404);
+    @DisplayName("Translation is not served under the default variant's slug")
+    public void testTranslationNotAtDefaultVariantSlug() {
+        RestAssured.when().get("/en/posts/mon-article/").then().statusCode(404);
     }
 
     @Test
     @DisplayName("Folder resource is also served under the translation URL")
     public void testTranslationResource() {
-        RestAssured.when().get("/en/posts/mon-article/diagram.svg").then().statusCode(200).log().ifValidationFails();
+        RestAssured.when().get("/en/posts/my-article/diagram.svg").then().statusCode(200).log().ifValidationFails();
     }
 
     @Test
@@ -96,7 +96,7 @@ public class RoqFrontMatterMultilingualTest {
     public void testLlmsTxtListsTranslation() {
         RestAssured.when().get("/llms.txt").then().statusCode(200).log().ifValidationFails()
                 .body(containsString("[Mon article](/posts/mon-article/)"))
-                .body(containsString("[My article](/en/posts/mon-article/)"));
+                .body(containsString("[My article](/en/posts/my-article/)"));
     }
 
     @Test

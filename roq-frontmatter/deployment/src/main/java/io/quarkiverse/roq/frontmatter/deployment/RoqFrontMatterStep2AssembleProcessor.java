@@ -131,10 +131,6 @@ public class RoqFrontMatterStep2AssembleProcessor {
             ProcessedTemplate processed = processedByScanned.get(scanned);
 
             final RoqFrontMatterLanguageVariant variant = variants.get(scanned);
-            // Every content (page, document, translation) has a language: the default locale unless set otherwise
-            if (!processed.data().containsKey(LANG)) {
-                processed.data().put(LANG, config.defaultLocale());
-            }
             if (variant != null) {
                 // The suffix sets the language of a translation; the default variant keeps a frontmatter lang if any.
                 // The URL prefix and the translations list need the computed URLs: they are set in Step 3.
@@ -173,7 +169,8 @@ public class RoqFrontMatterStep2AssembleProcessor {
     private static Map<RoqFrontMatterScannedContentBuildItem, RoqFrontMatterLanguageVariant> languageVariants(
             RoqSiteConfig config, List<RoqFrontMatterScannedContentBuildItem> scannedContent) {
         final String defaultLocale = config.defaultLocale();
-        final Set<String> languages = RoqFrontMatterLanguageUtils.translationLanguages(defaultLocale);
+        final Set<String> languages = RoqFrontMatterLanguageUtils.translationLanguages(defaultLocale,
+                config.languages().orElse(List.of()));
         final Map<String, Map<String, RoqFrontMatterScannedContentBuildItem>> groups = new LinkedHashMap<>();
         for (RoqFrontMatterScannedContentBuildItem scanned : scannedContent) {
             if (scanned.isSiteIndex()) {

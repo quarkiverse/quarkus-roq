@@ -403,6 +403,27 @@ endif::add-copy-button-to-env-var[]
 |string
 |`+++en+++`
 
+a|icon:lock[title=Fixed at build time] [[quarkus-roq-frontmatter_site-languages]] [.property-path]##link:#quarkus-roq-frontmatter_site-languages[`+++site.languages+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++site.languages+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Additional supported language codes for translations beyond the built-in catalogue (ISO 639-1). E.g. `site.languages=ca,eu,pt-BR`
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++SITE_LANGUAGES+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++SITE_LANGUAGES+++`
+endif::add-copy-button-to-env-var[]
+--
+|list of string
+|
+
 a|icon:lock[title=Fixed at build time] [[quarkus-roq-frontmatter_site-slugify-files]] [.property-path]##link:#quarkus-roq-frontmatter_site-slugify-files[`+++site.slugify-files+++`]##
 ifdef::add-copy-button-to-config-props[]
 config_property_copy_button:+++site.slugify-files+++[]

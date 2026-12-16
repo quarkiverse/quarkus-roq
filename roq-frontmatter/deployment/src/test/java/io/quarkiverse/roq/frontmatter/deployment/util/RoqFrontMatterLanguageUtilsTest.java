@@ -62,6 +62,15 @@ class RoqFrontMatterLanguageUtilsTest {
     }
 
     @Test
+    void translationLanguagesIncludesExtraConfiguredLanguages() {
+        var langs = RoqFrontMatterLanguageUtils.translationLanguages("fr", java.util.List.of("ca", "eu"));
+        assertTrue(langs.contains("en"));
+        assertTrue(langs.contains("ca"));
+        assertTrue(langs.contains("eu"));
+        assertFalse(langs.contains("fr"));
+    }
+
+    @Test
     void parseNeverThrowsOnOddNames() {
         for (String name : new String[] { "", "index.", "index..adoc" }) {
             assertDoesNotThrow(() -> RoqFrontMatterLanguageUtils.parse(name, Set.of("en")), name);

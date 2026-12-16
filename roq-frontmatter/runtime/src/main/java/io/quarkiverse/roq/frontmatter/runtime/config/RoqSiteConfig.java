@@ -197,6 +197,12 @@ public interface RoqSiteConfig {
     String defaultLocale();
 
     /**
+     * Additional supported language codes for translations beyond the built-in catalogue (ISO 639-1).
+     * E.g. `site.languages=ca,eu,pt-BR`
+     */
+    Optional<List<String>> languages();
+
+    /**
      * Indicates whether file names in the public directory and files attached to pages should be slugified
      * (converted to a URL-friendly format).
      * <p>

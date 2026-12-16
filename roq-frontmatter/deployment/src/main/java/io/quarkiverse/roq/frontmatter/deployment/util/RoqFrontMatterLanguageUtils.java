@@ -2,7 +2,6 @@ package io.quarkiverse.roq.frontmatter.deployment.util;
 
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 import io.quarkiverse.roq.frontmatter.runtime.model.Language;
 
@@ -72,8 +71,21 @@ public final class RoqFrontMatterLanguageUtils {
      * The languages a translation can use: the catalogue ({@link Language#codes()}) without the default locale.
      */
     public static Set<String> translationLanguages(String defaultLocale) {
-        return Language.codes().stream().filter(code -> !code.equals(defaultLocale))
-                .collect(Collectors.toUnmodifiableSet());
+        return translationLanguages(defaultLocale, java.util.List.of());
+    }
+
+    /**
+     * The languages a translation can use: the catalogue plus configured extra languages, without the default locale.
+     */
+    public static Set<String> translationLanguages(String defaultLocale, java.util.Collection<String> extraLanguages) {
+        java.util.Set<String> codes = new java.util.HashSet<>(Language.codes());
+        if (extraLanguages != null) {
+            codes.addAll(extraLanguages);
+        }
+        if (defaultLocale != null) {
+            codes.remove(defaultLocale);
+        }
+        return java.util.Collections.unmodifiableSet(codes);
     }
 
     /**

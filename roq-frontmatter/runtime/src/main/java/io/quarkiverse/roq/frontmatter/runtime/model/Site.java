@@ -46,6 +46,12 @@ public final class Site {
     private final NormalPage page;
     private final Map<Page, String> pageContentCache = new ConcurrentHashMap<>();
     private final Collection<Page> allPages;
+    private final String defaultLocale;
+
+    public Site(RoqUrl url, String imagesDir, JsonObject data, List<NormalPage> pages,
+            RoqCollections collections) {
+        this(url, imagesDir, data, pages, collections, "en");
+    }
 
     /**
      * @param url the Roq site url to the index page
@@ -53,14 +59,16 @@ public final class Site {
      * @param data the site FM data (declared in the index.html)
      * @param pages all the pages in this site (without the documents)
      * @param collections all the collections in this site (containing documents)
+     * @param defaultLocale the configured default locale
      */
     public Site(RoqUrl url, String imagesDir, JsonObject data, List<NormalPage> pages,
-            RoqCollections collections) {
+            RoqCollections collections, String defaultLocale) {
         this.url = url;
         this.imagesDir = imagesDir;
         this.data = data;
         this.pages = pages;
         this.collections = collections;
+        this.defaultLocale = defaultLocale != null ? defaultLocale : "en";
         this.page = pages.stream().filter(p -> p.source().isSiteIndex()).findFirst().orElseThrow();
         this.pagesById = new LazyValue<>(() -> pages.stream().collect(Collectors.toMap(NormalPage::id, Function.identity())));
         this.documentsById = new LazyValue<>(() -> collections().collections().values().stream()
@@ -83,6 +91,13 @@ public final class Site {
                 .filter(p -> p.source().isSiteIndex())
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("No index page found for site"));
+    }
+
+    /**
+     * The configured default locale of the site (default: "en")
+     */
+    public String defaultLocale() {
+        return defaultLocale;
     }
 
     /**

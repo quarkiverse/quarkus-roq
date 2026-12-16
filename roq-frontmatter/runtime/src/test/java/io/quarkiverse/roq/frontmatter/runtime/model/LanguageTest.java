@@ -10,6 +10,9 @@ class LanguageTest {
     @Test
     void fromCodeIsExactAndNullSafe() {
         assertEquals("🇫🇷", Language.fromCode("fr").orElseThrow().flag());
+        assertEquals("Français", Language.fromCode("fr").orElseThrow().label());
+        assertEquals("English", Language.fromCode("en").orElseThrow().label());
+        assertEquals("Français", Translation.resolveLabel("fr"));
         assertTrue(Language.fromCode("FR").isEmpty());
         assertTrue(Language.fromCode("xx").isEmpty());
         assertTrue(Language.fromCode(null).isEmpty());

@@ -327,14 +327,30 @@ public class Page {
     }
 
     /**
-     * The page language. Fallback chain, the same as the {@code <html lang>} attribute of the base theme:
+     * The page language. Fallback chain:
      * <ol>
-     * <li>the page {@code lang} data value (set from the file suffix for a language variant);</li>
-     * <li>{@code site.default-locale}.</li>
+     * <li>the page {@code lang} data value (set from front matter or from the file suffix for a language variant);</li>
+     * <li>the site {@code lang} data value (from the index page frontmatter);</li>
+     * <li>the site default locale (configured via {@code site.default-locale}, default: "en").</li>
      * </ol>
      */
     public String lang() {
-        return data.getString(LANG);
+        final Object pageLang = data(LANG);
+        if (pageLang != null && !pageLang.toString().isBlank()) {
+            return pageLang.toString();
+        }
+        if (site() != null) {
+            if (site().data() != null) {
+                final Object siteLang = site().data().getValue(LANG);
+                if (siteLang != null && !siteLang.toString().isBlank()) {
+                    return siteLang.toString();
+                }
+            }
+            if (site().defaultLocale() != null && !site().defaultLocale().isBlank()) {
+                return site().defaultLocale();
+            }
+        }
+        return "en";
     }
 
     /**
@@ -351,6 +367,7 @@ public class Page {
         for (Object entry : array) {
             if (entry instanceof JsonObject t) {
                 result.add(new Translation(t.getString("lang"), t.getString("flag", ""),
+                        t.getString("label", Translation.resolveLabel(t.getString("lang"))),
                         RoqUrl.fromRoot(root, t.getString("url"))));
             }
         }

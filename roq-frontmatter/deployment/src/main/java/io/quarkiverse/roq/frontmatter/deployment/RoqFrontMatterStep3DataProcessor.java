@@ -52,6 +52,7 @@ import io.quarkiverse.roq.frontmatter.runtime.model.PageSource;
 import io.quarkiverse.roq.frontmatter.runtime.model.RootUrl;
 import io.quarkiverse.roq.frontmatter.runtime.model.RoqUrl;
 import io.quarkiverse.roq.frontmatter.runtime.model.TemplateSource;
+import io.quarkiverse.roq.frontmatter.runtime.model.Translation;
 import io.quarkiverse.roq.frontmatter.runtime.utils.FuturePages;
 import io.quarkiverse.roq.frontmatter.runtime.utils.TemplateLink;
 import io.quarkiverse.tools.stringpaths.StringPaths;
@@ -184,9 +185,8 @@ public class RoqFrontMatterStep3DataProcessor {
             return;
         }
 
-        // Multilingual: a translation is served at /<lang> followed by its default variant's URL path.
-        // The default variant's permalink is resolved again with the language as base path, so the translation
-        // reuses the default variant's slug (never its own title).
+        // Multilingual: a translation uses its own link template if explicitly specified (e.g. link: /posts/en/:slug/),
+        // or is served at /<lang> followed by its collection link template, using its own slug.
         for (PendingPage translation : pendingTranslations) {
             final RoqFrontMatterLanguageVariant variant = translation.item().languageVariant();
             final DefaultVariantLink defaultLink = defaultLinks.get(variant.group());
@@ -195,16 +195,30 @@ public class RoqFrontMatterStep3DataProcessor {
                         translation.item().templateSource().path());
                 continue;
             }
-            final String link = TemplateLink.pageLink(
-                    StringPaths.join(config.pathPrefixOrEmpty(), variant.lang()),
-                    defaultLink.linkTemplate(),
-                    defaultLink.linkData());
             // A translation is not a collection member, so it gets no now() fallback: without its own date it
             // takes its default variant's date
             PageSource pageSource = translation.pageSource();
             if (pageSource.dateString() == null) {
                 pageSource = new PageSource(pageSource.template(), pageSource.draft(),
                         defaultLink.linkData().pageSource().dateString(), pageSource.files(), pageSource.generated());
+            }
+
+            final TemplateLink.PageLinkData linkData = new TemplateLink.PageLinkData(
+                    pageSource,
+                    defaultLink.linkData().collection(),
+                    translation.data());
+
+            final String link;
+            if (translation.data().containsKey(LINK)) {
+                link = TemplateLink.pageLink(
+                        config.pathPrefixOrEmpty(),
+                        translation.data().getString(LINK),
+                        linkData);
+            } else {
+                link = TemplateLink.pageLink(
+                        StringPaths.join(config.pathPrefixOrEmpty(), variant.lang()),
+                        defaultLink.linkTemplate(),
+                        linkData);
             }
             groupedPages.add(new PendingPage(translation.item(), translation.data(), pageSource,
                     rootUrl.resolve(link)));
@@ -224,6 +238,7 @@ public class RoqFrontMatterStep3DataProcessor {
                         translations.add(new JsonObject()
                                 .put("lang", lang)
                                 .put("flag", Language.fromCode(lang).map(Language::flag).orElse(""))
+                                .put("label", Translation.resolveLabel(lang))
                                 .put("url", other.url().resourcePath()));
                     }
                 }

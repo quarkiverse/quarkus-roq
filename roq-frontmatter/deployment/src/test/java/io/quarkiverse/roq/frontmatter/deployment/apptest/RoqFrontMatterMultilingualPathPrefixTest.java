@@ -32,14 +32,14 @@ public class RoqFrontMatterMultilingualPathPrefixTest {
     @DisplayName("Default variant is served under the prefix")
     public void testDefaultVariantUnderPrefix() {
         RestAssured.when().get("/bar/posts/patrimoine/").then().statusCode(200).log().ifValidationFails()
-                .body(containsString("href=\"/bar/en/posts/patrimoine/\""));
+                .body(containsString("href=\"/bar/en/posts/inheritance/\""));
     }
 
     @Test
     @DisplayName("Translation is served under the prefix and the language")
     public void testTranslationUnderPrefixAndLang() {
-        RestAssured.when().get("/bar/en/posts/patrimoine/").then().statusCode(200).log().ifValidationFails()
+        RestAssured.when().get("/bar/en/posts/inheritance/").then().statusCode(200).log().ifValidationFails()
                 .body(containsString("Inheritance"));
-        RestAssured.when().get("/en/posts/patrimoine/").then().statusCode(404);
+        RestAssured.when().get("/en/posts/inheritance/").then().statusCode(404);
     }
 }

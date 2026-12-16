@@ -1,7 +1,14 @@
+{@io.quarkiverse.roq.frontmatter.runtime.model.Page page}
+
 {#if pageLocale || siteLocale}
   <!-- SEO LOCALE -->
   <meta property="og:locale" content="{pageLocale ?: siteLocale}" />
 {#else}
   <!-- SEO LOCALE -->
   <meta property="og:locale" content="{defaultLocale}" />
+{/if}
+{#if page.translations??}
+  {#for translation in page.translations}
+  <meta property="og:locale:alternate" content="{translation.lang}" />
+  {/for}
 {/if}

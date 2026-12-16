@@ -744,6 +744,11 @@ class GitSyncServiceTest {
             }
 
             @Override
+            public Optional<List<String>> languages() {
+                return Optional.empty();
+            }
+
+            @Override
             public boolean slugifyFiles() {
                 return true;
             }

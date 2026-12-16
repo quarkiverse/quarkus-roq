@@ -1,5 +1,12 @@
 {@io.quarkiverse.roq.frontmatter.runtime.model.Page page}
 
+{#if page.translations}
+  <!-- SEO MULTILINGUAL ALTERNATES -->
+  <link rel="alternate" hreflang="{page.lang}" href="{page.url.absolute}" />
+  {#for translation in page.translations}
+  <link rel="alternate" hreflang="{translation.lang}" href="{translation.url.absolute}" />
+  {/for}
+{/if}
 {#if page.data.seoAlternates??}
   <!-- SEO ALTERNATES -->
   {#for alternate in page.data.seoAlternates}

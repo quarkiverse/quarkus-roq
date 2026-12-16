@@ -303,6 +303,96 @@ site.collections.events.future=true // <1>
 ----
 <1> Always show future documents for the "events" collection.
 
+==== Multilingual posts
+
+Roq supports publishing collection posts in multiple languages.
+
+IMPORTANT: In Roq, multilingual translation is currently designed specifically for collection documents (such as blog posts). Root-level pages and non-collection pages cannot have translations.
+
+===== Structuring multilingual posts
+
+There are two ways to organize language variants for a post:
+
+. **Directory-based with language suffixes (Recommended)**:
+Place the post in its own directory with an `index.<ext>` file for the default language, and `index.<lang>.<ext>` for each translation.
++
+[source]
+----
+content/posts/
+└── 2026-03-15-my-article/
+    ├── diagram.svg
+    ├── index.adoc         <1>
+    └── index.fr.adoc      <2>
+----
+<1> Default variant in the site's default language (e.g. English, URL: `/posts/my-article/`).
+<2> French translation (URL: `/fr/posts/my-article/`).
++
+Directory-based posts share their attached files (like `diagram.svg`) across all translations, so relative asset links work out of the box in all language variants.
+
+. **Frontmatter-based (`translation-of`)**:
+You can also link standalone files across different filenames or subdirectories by declaring a shared `translation-of` identifier in their frontmatter:
++
+[source,yaml]
+----
+# posts/my-article.adoc (default variant)
+---
+title: My Article
+---
+----
++
+[source,yaml]
+----
+# posts/my-article-fr.adoc (French translation)
+---
+title: Mon Article
+translation-of: my-article
+lang: fr
+---
+----
+
+===== URL routing & Slugs
+
+The default language variant is served at the standard URL (e.g. `/posts/mon-article/`).
+By default, translations are published under `/<lang>/` followed by their collection path and their own translated slug (e.g. `/en/posts/my-article/`).
+You can also customize the translation URL pattern explicitly in its frontmatter using `link:` (e.g. `link: /posts/en/:slug/`).
+
+===== Collections and Pagination
+
+To keep article listings clean and avoid duplicate entries, **only default variants are members of the collection**.
+Translations do not appear in collection loops (`site.collections.posts`), pagination, or the main RSS feed.
+They are, however, fully indexed in the search index (`lunr`), sitemap, and `llms.txt`.
+
+===== Language catalogue and Configuration
+
+Roq includes a built-in catalogue of 23 common languages (ISO 639-1) with native names and flag emojis:
+`en`, `fr`, `de`, `es`, `it`, `pt`, `nl`, `sv`, `da`, `no`, `fi`, `pl`, `cs`, `ru`, `uk`, `el`, `tr`, `ar`, `he`, `hi`, `ja`, `ko`, `zh`.
+
+You can configure the default locale and declare additional supported languages in `application.properties`:
+
+[source,properties]
+----
+site.default-locale=en             # Default site language (defaults to "en")
+site.languages=ca,eu,pt-BR         # Extra allowed translation languages
+----
+
+===== Template variables & Language switcher
+
+Each variant provides the following template variables:
+
+* `page.lang` — The language of the page (e.g. `"en"` or `"fr"`).
+* `page.isTranslation` — `true` if this page is a translation variant, `false` otherwise.
+* `page.translations` — A list of other language variants available for this article. Each entry exposes:
+** `translation.lang` — The language code (`"fr"`).
+** `translation.label` — The display name of the language (`"Français"`).
+** `translation.flag` — The flag emoji (`"🇫🇷"`).
+** `translation.url` — The `RoqUrl` of the translation.
+
+In themes supporting it (such as the default Roq theme), a language switcher is automatically included on post layouts using the `partials/roq-default/language-switcher.html` partial.
+
+===== SEO & Alternates
+
+Roq automatically injects `<link rel="alternate" hreflang="..." href="..." />` tags in the HTML `<head>` for the current post and all its language variants, as well as `<meta property="og:locale:alternate" content="..." />` OpenGraph tags.
+
 ==== How to create custom collections?
 
 You can easily create your own collection, such as documentation, recipes, team members, or conference talks. To do this, simply create a new folder under the `content` directory. For example, if you're adding `docs`, it would look like this:

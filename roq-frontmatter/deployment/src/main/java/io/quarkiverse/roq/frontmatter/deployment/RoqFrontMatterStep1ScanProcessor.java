@@ -195,7 +195,8 @@ public class RoqFrontMatterStep1ScanProcessor {
 
         // Multilingual: index.<lang>.<ext> is a translation of the folder's index.<ext> when <lang> is in the
         // language catalogue and is not the default locale. Any other token is an ordinary file.
-        final Set<String> languages = RoqFrontMatterLanguageUtils.translationLanguages(config.defaultLocale());
+        final Set<String> languages = RoqFrontMatterLanguageUtils.translationLanguages(config.defaultLocale(),
+                config.languages().orElse(List.of()));
 
         // First pass: classify files as templates or attachments.
         // Index templates register as attachment owners for sibling non-template files.
@@ -209,7 +210,7 @@ public class RoqFrontMatterStep1ScanProcessor {
             // A translation (index.<lang>.<ext>) is an index template of its folder, like the default variant.
             // It is never the site index: only the default variant can be.
             boolean isTranslation = isTpl && isTranslationIndex(fileName(sp), languages);
-            // Same predicate as Step 2: when the feature is on, index.qute.<ext> is an index file too.
+            // Check if this template is an index file (default index or language variant index)
             boolean isIdx = isTpl && RoqFrontMatterLanguageUtils.isIndexFile(fileName(sp), languages);
             // Site index selection is unchanged by the feature: only a root index.<html-ext> can be the site index.
             boolean isSiteIdx = isIdx && !isTranslation && sp.startsWith("index.")

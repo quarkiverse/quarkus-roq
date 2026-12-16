@@ -90,7 +90,7 @@ public class RoqFrontMatterRecorder {
             final List<NormalPage> pages = pagesSupplier.get();
             final NormalPage indexPage = pages.stream().filter(p -> p.source().isSiteIndex()).findFirst().orElseThrow();
             return new Site(indexPage.url(), config.imagesPath(),
-                    indexPage.data(), pages, roqCollectionsSupplier.get());
+                    indexPage.data(), pages, roqCollectionsSupplier.get(), config.defaultLocale());
         };
     }
 

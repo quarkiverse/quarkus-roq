@@ -29,6 +29,6 @@ public class RoqFrontMatterPageLangSiteFallbackTest {
     @DisplayName("A page without lang takes the site lang")
     public void testPageLangFallsBackToSiteLang() {
         RestAssured.when().get("/about").then().statusCode(200).log().ifValidationFails()
-                .body(containsString("data-lang=\"en\""));
+                .body(containsString("data-lang=\"fr\""));
     }
 }

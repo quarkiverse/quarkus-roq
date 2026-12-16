@@ -42,13 +42,13 @@ public class RoqFrontMatterTranslationGroupTest {
     @DisplayName("Default page lists its front matter translation")
     public void testDefaultListsFrontMatterTranslation() {
         RestAssured.when().get("/posts/alpha/").then().statusCode(200).log().ifValidationFails()
-                .body(containsString("href=\"/en/posts/alpha/\""));
+                .body(containsString("href=\"/en/posts/alpha-en/\""));
     }
 
     @Test
-    @DisplayName("Front matter translation is served under its language with the default slug")
+    @DisplayName("Front matter translation is served under its language with its own slug")
     public void testFrontMatterTranslationServed() {
-        RestAssured.when().get("/en/posts/alpha/").then().statusCode(200).log().ifValidationFails()
+        RestAssured.when().get("/en/posts/alpha-en/").then().statusCode(200).log().ifValidationFails()
                 .body(containsString("Alpha EN"))
                 .body(containsString("lang=\"en\""))
                 .body(containsString("href=\"/posts/alpha/\""));
@@ -58,9 +58,9 @@ public class RoqFrontMatterTranslationGroupTest {
     @DisplayName("Front matter page joins a file-based group")
     public void testMixedGroup() {
         RestAssured.when().get("/posts/mon-article/").then().statusCode(200).log().ifValidationFails()
-                .body(containsString("href=\"/en/posts/mon-article/\""))
-                .body(containsString("href=\"/de/posts/mon-article/\""));
-        RestAssured.when().get("/de/posts/mon-article/").then().statusCode(200).log().ifValidationFails()
+                .body(containsString("href=\"/en/posts/mon-article-en/\""))
+                .body(containsString("href=\"/de/posts/other-de/\""));
+        RestAssured.when().get("/de/posts/other-de/").then().statusCode(200).log().ifValidationFails()
                 .body(containsString("Other DE"));
     }
 

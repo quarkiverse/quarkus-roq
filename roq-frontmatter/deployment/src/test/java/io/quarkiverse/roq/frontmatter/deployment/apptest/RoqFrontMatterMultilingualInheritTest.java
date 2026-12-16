@@ -33,7 +33,7 @@ public class RoqFrontMatterMultilingualInheritTest {
     @Test
     @DisplayName("Translation inherits the post layout of its default variant")
     public void testTranslationInheritsLayout() {
-        RestAssured.when().get("/en/posts/patrimoine/").then().statusCode(200).log().ifValidationFails()
+        RestAssured.when().get("/en/posts/inheritance/").then().statusCode(200).log().ifValidationFails()
                 .body(containsString("<article class=\"post\">"))
                 .body(not(containsString("<article class=\"page\">")));
     }
@@ -44,7 +44,7 @@ public class RoqFrontMatterMultilingualInheritTest {
         String defaultDate = RestAssured.when().get("/posts/patrimoine/").then().statusCode(200)
                 .log().ifValidationFails()
                 .extract().htmlPath().getString("html.body.article.span.find { it.@class == 'page-date' }.text()");
-        String translationDate = RestAssured.when().get("/en/posts/patrimoine/").then().statusCode(200)
+        String translationDate = RestAssured.when().get("/en/posts/inheritance/").then().statusCode(200)
                 .log().ifValidationFails()
                 .extract().htmlPath().getString("html.body.article.span.find { it.@class == 'page-date' }.text()");
         assertThat(defaultDate).isNotBlank();
@@ -56,7 +56,7 @@ public class RoqFrontMatterMultilingualInheritTest {
     public void testDefaultVariantLayout() {
         RestAssured.when().get("/posts/patrimoine/").then().statusCode(200).log().ifValidationFails()
                 .body(containsString("<article class=\"post\">"))
-                .body(containsString("href=\"/en/posts/patrimoine/\""));
+                .body(containsString("href=\"/en/posts/inheritance/\""));
     }
 
     @Test
@@ -64,8 +64,8 @@ public class RoqFrontMatterMultilingualInheritTest {
     public void testDefaultVariantExplicitLang() {
         RestAssured.when().get("/posts/langue-explicite/").then().statusCode(200).log().ifValidationFails()
                 .body(containsString("data-lang=\"fr\""))
-                .body(containsString("href=\"/en/posts/langue-explicite/\""));
-        RestAssured.when().get("/en/posts/langue-explicite/").then().statusCode(200).log().ifValidationFails()
+                .body(containsString("href=\"/en/posts/explicit-lang/\""));
+        RestAssured.when().get("/en/posts/explicit-lang/").then().statusCode(200).log().ifValidationFails()
                 .body(containsString("Explicit text"))
                 .body(containsString("data-lang=\"en\""));
     }
@@ -76,8 +76,8 @@ public class RoqFrontMatterMultilingualInheritTest {
         RestAssured.when().get("/posts/article-qute/").then().statusCode(200).log().ifValidationFails()
                 .body(containsString("Texte qute fr."))
                 .body(containsString("data-lang=\"fr\" data-translation=\"false\""))
-                .body(containsString("href=\"/en/posts/article-qute/\""));
-        RestAssured.when().get("/en/posts/article-qute/").then().statusCode(200).log().ifValidationFails()
+                .body(containsString("href=\"/en/posts/qute-article/\""));
+        RestAssured.when().get("/en/posts/qute-article/").then().statusCode(200).log().ifValidationFails()
                 .body(containsString("Qute text en."))
                 .body(containsString("data-lang=\"en\" data-translation=\"true\""))
                 .body(containsString("href=\"/posts/article-qute/\""));
