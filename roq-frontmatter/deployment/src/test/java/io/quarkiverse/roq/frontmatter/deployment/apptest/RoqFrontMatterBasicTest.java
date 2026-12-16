@@ -59,6 +59,14 @@ public class RoqFrontMatterBasicTest {
     }
 
     @Test
+    @DisplayName("Post renders article:published_time as ISO 8601")
+    public void testPublishedTime() {
+        RestAssured.when().get("/the-posts/new-post").then().statusCode(200).log().ifValidationFails()
+                .body(containsString(
+                        "<meta property=\"article:published_time\" content=\"2024-10-09T00:00:00Z\" />"));
+    }
+
+    @Test
     @DisplayName("Post renders date format extensions")
     public void testDateFormats() {
         RestAssured.when().get("/the-posts/new-post").then().statusCode(200).log().ifValidationFails()
