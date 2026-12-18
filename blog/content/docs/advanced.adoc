@@ -792,6 +792,9 @@ The RestAssured port will automatically use the Roq static test server, running 
 
 TIP: The Roq test server port could be modified by an annotation parameter like this `@RoqAndRoll(port=9090)`.
 
+To test pages against small hand-written data instead of your real data files, replace the data bean with a CDI alternative on a `@TestProfile`. See https://docs.quarkiverse.io/quarkus-roq/dev/quarkus-roq-data.html#testing-with-fixture-data[Testing with fixture data,window=_blank] in the Quarkus documentation.
+This works with `@RoqAndRoll` too, but a class with its own profile adds an application restart plus a full site generation, so use it sparingly.
+
 === Using standard Quarkus test
 
 It's possible to use the standard Quarkus test support (https://quarkus.io/guides/getting-started-testing[Testing Your Application]) to check the content, but then pages will be rendered dynamically on demand at runtime.
@@ -818,6 +821,8 @@ public class QuteWebSiteTest {
 In this case the RestAssured port will automatically use the Quarkus dynamic test server, running on port 8081 by default.
 
 `@QuarkusTest` tests will be quick to run, and are well suited for unit-test style validation of single pages.
+
+To run these tests against fixture data, see https://docs.quarkiverse.io/quarkus-roq/dev/quarkus-roq-data.html#testing-with-fixture-data[Testing with fixture data,window=_blank].
 
 == Roq CLI
 

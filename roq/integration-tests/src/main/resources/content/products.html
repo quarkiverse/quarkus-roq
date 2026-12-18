@@ -1,0 +1,9 @@
+---
+layout: page
+---
+
+<ul>
+{#for product in cdi:catalog.items}
+  <li class="product">{product.name}: {product.price}</li>
+{/for}
+</ul>
