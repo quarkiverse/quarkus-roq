@@ -21,7 +21,7 @@
         <description><![CDATA[{#if post.description}{post.description.raw}{/if}]]></description>
         {#if cl >= 0}
         {#if cl == 0}
-        <content:encoded><![CDATA[{post.content.raw}<div style="margin-top: 50px; font-style: italic;"><strong><a href="{post.url.absolute}">Keep reading</a>.</strong></div><br /> <br />]]></content:encoded>
+        <content:encoded><![CDATA[{post.content.absoluteUrls(post.url.absolute).raw}<div style="margin-top: 50px; font-style: italic;"><strong><a href="{post.url.absolute}">Keep reading</a>.</strong></div><br /> <br />]]></content:encoded>
         {#else}
         <content:encoded><![CDATA[<p>{post.contentAbstract(contentLimit).raw}</p><div style="margin-top: 50px; font-style: italic;"><strong><a href="{post.url.absolute}">Keep reading</a>.</strong></div><br /> <br />]]></content:encoded>
         {/if}

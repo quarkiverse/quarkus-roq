@@ -441,6 +441,7 @@ Date formatting (on `ZonedDateTime`):
 Content helpers:
 - `{=text.slugify}` — URL-friendly slug
 - `{=htmlContent.stripHtml}` — remove HTML tags
+- `{=htmlContent.absoluteUrls(page.url.absolute)}` — resolve relative `src`/`href`/`poster` URLs against the page (for feeds or other places content is embedded)
 - `{=text.numberOfWords}` — word count
 - `{=text.wordLimit(n)}` — truncate to N words
 - `{=page.readTime}` — estimated reading time in minutes

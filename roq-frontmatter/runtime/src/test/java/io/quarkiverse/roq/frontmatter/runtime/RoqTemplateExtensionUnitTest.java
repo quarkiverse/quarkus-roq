@@ -122,4 +122,11 @@ public class RoqTemplateExtensionUnitTest {
     public void testAsStringsUnsupportedType() {
         assertEquals(List.of(), RoqTemplateExtension.asStrings(42));
     }
+
+    @Test
+    @DisplayName("absoluteUrls delegates to HtmlUrls")
+    public void testAbsoluteUrlsDelegates() {
+        assertEquals("<img src=\"https://example.org/p/a.png\">",
+                RoqTemplateExtension.absoluteUrls("<img src=\"a.png\">", "https://example.org/p/"));
+    }
 }
