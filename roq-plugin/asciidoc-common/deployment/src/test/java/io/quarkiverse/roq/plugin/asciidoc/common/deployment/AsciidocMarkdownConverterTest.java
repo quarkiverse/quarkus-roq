@@ -382,6 +382,27 @@ class AsciidocMarkdownConverterTest {
     }
 
     @Test
+    void aConversionResolvesAnIncludeBelowSiteRootWhateverThePageDepth() throws IOException {
+        // The file is outside content/, where a path relative to the page would have to count the page's depth.
+        final Path examples = Files.createDirectories(tmp.resolve("public/examples"));
+        Files.writeString(examples.resolve("script.txt"), "site-root-file-content\n");
+        final Path page = Files.createDirectories(tmp.resolve("content/posts/2021/my-post")).resolve("index.adoc");
+        Files.writeString(page, """
+                Text.
+
+                ----
+                include::{site-root}/public/examples/script.txt[]
+                ----
+                """);
+        assertThat(converter.convert(new MarkdownConversion(page, null, tmp, null, null, new JsonObject(), null)))
+                .hasValueSatisfying(markdown -> assertThat(markdown).contains("site-root-file-content"));
+        // Without a site directory the attribute stays unset, and the include finds no file.
+        assertThat(converter.convert(new MarkdownConversion(page, null, null, null, null, new JsonObject(), null)))
+                .hasValueSatisfying(markdown -> assertThat(markdown).startsWith("Text.")
+                        .doesNotContain("site-root-file-content"));
+    }
+
+    @Test
     void aConversionWithoutASourceFileGivesNoMarkdownAndDoesNotThrow() {
         assertThat(converter.convert(new MarkdownConversion(null, "{#asciidoc}\nText.\n{/asciidoc}", tmp, null, null,
                 new JsonObject(), null))).isEmpty();

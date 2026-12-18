@@ -99,6 +99,10 @@ public class AsciidoctorJConverter {
         if (templateAttributes.sitePath() != null) {
             attributes.attribute("site-path", templateAttributes.sitePath());
         }
+        final String siteRoot = RoqAsciidocAttributes.siteRoot(templateAttributes.sourceRootPath());
+        if (siteRoot != null) {
+            attributes.attribute(RoqAsciidocAttributes.SITE_ROOT, siteRoot);
+        }
         // SmallRye Config cannot represent empty-string map values, so boolean
         // AsciiDoc attributes (e.g. sectanchors) are stored as "true" in config.
         // Convert back to "" so AsciidoctorJ sees them as boolean flags.

@@ -2,6 +2,7 @@ package io.quarkiverse.roq.plugin.asciidoctorj.test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -97,6 +98,51 @@ public class AsciidoctorJConverterTest {
 
         assertThat(result).contains("local-file-content");
         assertThat(result).contains("classpath-only snippet");
+    }
+
+    @Test
+    void shouldSetSiteRootToTheSiteDirectory(@TempDir Path tempDir) {
+        Path siteDir = tempDir.resolve("site");
+        RoqTemplateAttributes attrs = new RoqTemplateAttributes(
+                siteDir.toString(),
+                siteDir.resolve("content").resolve("guides").resolve("my-guide.adoc").toString(),
+                null, null, null, null);
+
+        Document doc = asciidoctor.load("= Test", converter.createOptions(Map.of(), attrs));
+
+        assertThat(doc.getAttribute("site-root"))
+                .isEqualTo(siteDir.toAbsolutePath().normalize().toString().replace(File.separatorChar, '/'));
+    }
+
+    @Test
+    void shouldNotSetSiteRootWhenSiteDirIsUnknown(@TempDir Path tempDir) {
+        RoqTemplateAttributes attrs = new RoqTemplateAttributes("",
+                tempDir.resolve("content").resolve("my-guide.adoc").toString(),
+                null, null, null, null);
+
+        Document doc = asciidoctor.load("= Test", converter.createOptions(Map.of(), attrs));
+
+        assertThat(doc.hasAttribute("site-root")).isFalse();
+    }
+
+    @Test
+    void shouldResolveIncludeBelowSiteRootWhateverThePageDepth(@TempDir Path siteDir) throws IOException {
+        // The file is outside content/, where a path relative to the page would have to count the page's depth.
+        Path examplesDir = siteDir.resolve("public").resolve("examples");
+        Path pageDir = siteDir.resolve("content").resolve("posts").resolve("2021").resolve("my-post");
+        Files.createDirectories(examplesDir);
+        Files.createDirectories(pageDir);
+        Files.writeString(examplesDir.resolve("script.txt"), "site-root-file-content");
+        Files.writeString(pageDir.resolve("index.adoc"), "placeholder");
+
+        RoqTemplateAttributes attrs = new RoqTemplateAttributes(
+                siteDir.toString(),
+                pageDir.resolve("index.adoc").toString(),
+                null, null, null, null);
+
+        String result = converter.apply("include::{site-root}/public/examples/script.txt[]", Map.of(), attrs);
+
+        assertThat(result).contains("site-root-file-content");
     }
 
     @Test
