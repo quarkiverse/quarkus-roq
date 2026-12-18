@@ -66,8 +66,7 @@ class RoqFrontMatterStep5RecordProcessor {
         rawLayouts.stream().map(RoqFrontMatterRawLayoutBuildItem::templateSource).forEach(list::add);
         rawPages.stream().map(RoqFrontMatterRawPageBuildItem::templateSource).forEach(list::add);
         String resourcePath = RESOURCE_PREFIX + "sources.ser";
-        resourceProducer.produce(new LargeRecordBuildItem(resourcePath, LargeRecords.serialize(list),
-                TemplateSource.class, SourceFile.class));
+        resourceProducer.produce(new LargeRecordBuildItem(resourcePath, LargeRecords.serialize(list)));
         Supplier<Sources> sources = recorder.createSources(resourcePath);
         beansProducer.produce(SyntheticBeanBuildItem.configure(Sources.class)
                 .named("sources")
@@ -109,8 +108,7 @@ class RoqFrontMatterStep5RecordProcessor {
                         collection.hidden()));
             }
             String resourcePath = RESOURCE_PREFIX + "documents-" + collection.id() + ".ser";
-            resourceProducer.produce(new LargeRecordBuildItem(resourcePath, LargeRecords.serialize(serialized),
-                    SerializedPage.SERIALIZABLE_CLASSES));
+            resourceProducer.produce(new LargeRecordBuildItem(resourcePath, LargeRecords.serialize(serialized)));
             final Supplier<List<DocumentPage>> docs = recorder.createDocuments(resourcePath);
             publishedDocuments.add(docs);
             collectionsProducer.produce(new RoqFrontMatterRecordedCollectionBuildItem(collection, docs));
@@ -166,8 +164,7 @@ class RoqFrontMatterStep5RecordProcessor {
                             .hint("Remove the extra index files so only a single site index remains."));
         }
         String resourcePath = RESOURCE_PREFIX + "normal-pages.ser";
-        resourceProducer.produce(new LargeRecordBuildItem(resourcePath, LargeRecords.serialize(serialized),
-                SerializedPage.SERIALIZABLE_CLASSES));
+        resourceProducer.produce(new LargeRecordBuildItem(resourcePath, LargeRecords.serialize(serialized)));
         final Supplier<List<NormalPage>> recordedPages = recorder.createPages(resourcePath);
         normalPagesProducer.produce(
                 new RoqFrontMatterRecordedNormalPagesBuildItem(recordedPages, pages.size(), !siteIndexPages.isEmpty()));
@@ -236,7 +233,7 @@ class RoqFrontMatterStep5RecordProcessor {
         String pageIdsByPathResource = RESOURCE_PREFIX + "page-ids-by-path.ser";
         resourceProducer.produce(
                 new LargeRecordBuildItem(pageIdsByPathResource, LargeRecords.serialize(pageIdsByPath)));
-        return new RoqFrontMatterOutputBuildItem(pageIdsByPath, pageIdsByPathResource);
+        return new RoqFrontMatterOutputBuildItem(pageIdsByPath, recorder.createPageIdsByPath(pageIdsByPathResource));
     }
 
     @BuildStep
@@ -251,7 +248,7 @@ class RoqFrontMatterStep5RecordProcessor {
         RouteBuildItem resolverRoute = httpRootPath.routeBuilder()
                 .routeFunction(routePath, recorder.initializeResolverRoute())
                 .handlerType(HandlerType.BLOCKING)
-                .handler(recorder.pageResolver(roqFrontMatterOutput.pageIdsByPathResource()))
+                .handler(recorder.pageResolver(roqFrontMatterOutput.recordedPageIdsByPath()))
                 .build();
         RouteBuildItem renderRoute = httpRootPath.routeBuilder()
                 .routeFunction(routePath, recorder.initializeRenderRoute())

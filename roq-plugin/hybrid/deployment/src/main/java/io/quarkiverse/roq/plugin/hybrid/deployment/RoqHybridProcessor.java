@@ -60,7 +60,7 @@ class RoqHybridProcessor {
         if (roqFrontMatterOutput == null || roqFrontMatterOutput.pageIdsByPath().isEmpty()) {
             return null;
         }
-        recorder.startupCache(roqFrontMatterOutput.pageIdsByPathResource());
+        recorder.startupCache(roqFrontMatterOutput.recordedPageIdsByPath());
         String routePath = httpRootPath.relativePath(StringPaths.join(siteConfig.pathPrefixOrEmpty(), "/*"));
         return httpRootPath.routeBuilder()
                 .routeFunction(routePath, recorder.initializeHybridRoute())

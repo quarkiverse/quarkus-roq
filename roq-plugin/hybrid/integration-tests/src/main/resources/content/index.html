@@ -4,3 +4,7 @@ layout: page
 ---
 
 Hybrid integration test site.
+
+{#for post in site.collections.get('posts')}
+<article id="{post.baseFileName}-content">{post.content.raw}</article>
+{/for}

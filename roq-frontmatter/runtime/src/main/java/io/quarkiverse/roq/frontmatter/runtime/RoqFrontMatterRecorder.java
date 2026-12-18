@@ -18,6 +18,7 @@ import io.quarkiverse.roq.frontmatter.runtime.model.SerializedPage;
 import io.quarkiverse.roq.frontmatter.runtime.model.Site;
 import io.quarkiverse.roq.frontmatter.runtime.model.Sources;
 import io.quarkus.arc.impl.LazyValue;
+import io.quarkus.runtime.RuntimeValue;
 import io.quarkus.runtime.annotations.Recorder;
 import io.quarkus.vertx.http.runtime.VertxHttpBuildTimeConfig;
 import io.vertx.core.Handler;
@@ -47,18 +48,18 @@ public class RoqFrontMatterRecorder {
         };
     }
 
+    // The large records are read in the recorder methods (not in the returned suppliers), see LargeRecords
+
     public Supplier<List<NormalPage>> createPages(String resourcePath) {
-        return new LazyValue<>(() -> {
-            List<SerializedPage> serialized = LargeRecords.deserialize(resourcePath);
-            return serialized.stream().map(s -> (NormalPage) s.toPage()).toList();
-        })::get;
+        List<SerializedPage> serialized = LargeRecords.deserialize(resourcePath);
+        List<NormalPage> pages = serialized.stream().map(s -> (NormalPage) s.toPage()).toList();
+        return () -> pages;
     }
 
     public Supplier<List<DocumentPage>> createDocuments(String resourcePath) {
-        return new LazyValue<>(() -> {
-            List<SerializedPage> serialized = LargeRecords.deserialize(resourcePath);
-            return serialized.stream().map(s -> (DocumentPage) s.toPage()).toList();
-        })::get;
+        List<SerializedPage> serialized = LargeRecords.deserialize(resourcePath);
+        List<DocumentPage> documents = serialized.stream().map(s -> (DocumentPage) s.toPage()).toList();
+        return () -> documents;
     }
 
     public Supplier<Map<String, DocumentPage>> createDocumentsById(List<Supplier<List<DocumentPage>>> documents) {
@@ -95,7 +96,12 @@ public class RoqFrontMatterRecorder {
     }
 
     public Supplier<Sources> createSources(String resourcePath) {
-        return new LazyValue<>(() -> new Sources(LargeRecords.deserialize(resourcePath)))::get;
+        Sources sources = new Sources(LargeRecords.deserialize(resourcePath));
+        return () -> sources;
+    }
+
+    public RuntimeValue<Map<String, String>> createPageIdsByPath(String resourcePath) {
+        return new RuntimeValue<>(LargeRecords.deserialize(resourcePath));
     }
 
     public Consumer<Route> initializeResolverRoute() {
@@ -114,8 +120,8 @@ public class RoqFrontMatterRecorder {
         };
     }
 
-    public Handler<RoutingContext> pageResolver(String resourcePath) {
-        return new RoqPageResolverHandler(LargeRecords.deserialize(resourcePath));
+    public Handler<RoutingContext> pageResolver(RuntimeValue<Map<String, String>> pageIdsByPath) {
+        return new RoqPageResolverHandler(pageIdsByPath.getValue());
     }
 
     public Handler<RoutingContext> renderHandler() {

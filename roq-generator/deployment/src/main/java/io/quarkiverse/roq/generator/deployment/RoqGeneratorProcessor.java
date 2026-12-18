@@ -154,8 +154,7 @@ class RoqGeneratorProcessor {
         // Large sites have tens of thousands of entries: recorded, they would exceed the
         // constant pool of one generated class.
         largeRecords.produce(new LargeRecordBuildItem(STATIC_FILES_RESOURCE,
-                LargeRecords.serialize(new HashMap<>(buildSelection.staticFiles())),
-                StaticFile.class, StaticFile.FetchType.class));
+                LargeRecords.serialize(new HashMap<>(buildSelection.staticFiles()))));
         recorder.setStaticFiles(STATIC_FILES_RESOURCE);
     }
 
@@ -167,8 +166,7 @@ class RoqGeneratorProcessor {
             BuildProducer<LargeRecordBuildItem> largeRecords,
             RoqGeneratorRecorder recorder) {
         RoqSelection selection = new RoqSelection(new ArrayList<>(buildSelection.selectedPaths().paths()));
-        largeRecords.produce(new LargeRecordBuildItem(SELECTION_RESOURCE, LargeRecords.serialize(selection),
-                RoqSelection.class, SelectedPath.class, Origin.class));
+        largeRecords.produce(new LargeRecordBuildItem(SELECTION_RESOURCE, LargeRecords.serialize(selection)));
         recorder.setBuildSelectedPaths(SELECTION_RESOURCE);
         recorder.setOutputTarget(outputTarget.getOutputDirectory().toAbsolutePath().toString());
     }
