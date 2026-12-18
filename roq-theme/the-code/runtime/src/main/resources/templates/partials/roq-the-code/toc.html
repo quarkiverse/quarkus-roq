@@ -1,4 +1,4 @@
-{#if page.data.get('content-toc')??}
+{#if page.data('content-toc', false).asBoolean}
 <aside class="content-toc" data-title="{page.data.get('content-toc-title') ?: 'Table of Contents'}" data-levels="{page.data.get('content-toc-levels') ?: 2}">
   <div class="toc-menu">
     {#if page.toc?? && page.toc.size > 0}

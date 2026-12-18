@@ -1,6 +1,9 @@
 package io.quarkiverse.roq.frontmatter.runtime;
 
+import java.util.Locale;
 import java.util.Map;
+
+import io.vertx.core.json.JsonObject;
 
 /**
  * Standard frontmatter YAML keys recognized by Roq FrontMatter.
@@ -173,7 +176,7 @@ public interface RoqFrontMatterKeys {
      * <br>
      * ▸ Scope: page / document
      * <br>
-     * ▸ Access: {@code page.data.getBoolean("escape")}
+     * ▸ Access: {@code page.data('escape', false).asBoolean}
      */
     String ESCAPE = "escape";
 
@@ -182,7 +185,7 @@ public interface RoqFrontMatterKeys {
      * <br>
      * ▸ Scope: page / document
      * <br>
-     * ▸ Access: {@code page.data.getBoolean("qute")}
+     * ▸ Access: {@code page.data('qute', true).asBoolean}
      */
     String QUTE = "qute";
 
@@ -239,7 +242,7 @@ public interface RoqFrontMatterKeys {
      * <br>
      * ▸ Scope: page / document
      * <br>
-     * ▸ Access: {@code page.data.getBoolean("llmstxt")}
+     * ▸ Access: {@code page.data('llmstxt', true).asBoolean}
      */
     String LLMSTXT = "llmstxt";
 
@@ -250,4 +253,45 @@ public interface RoqFrontMatterKeys {
     Map<String, String> DEPRECATED_ALIASES = Map.of(
             "htmlClass", HTML_CLASS,
             "bodyClass", BODY_CLASS);
+
+    /**
+     * Reads a boolean key from FrontMatter data, see {@link #parseBoolean(Object)} for the accepted values.
+     *
+     * @return the default value when the key is missing or null
+     * @throws IllegalArgumentException when the value is something else, a typo must not silently flip a key
+     */
+    static boolean readBoolean(JsonObject data, String key, boolean defaultValue) {
+        final Object value = data.getValue(key);
+        if (value == null) {
+            return defaultValue;
+        }
+        final Boolean parsed = parseBoolean(value);
+        if (parsed == null) {
+            throw new IllegalArgumentException(
+                    "FrontMatter key '%s' must be a boolean (true/false, yes/no or on/off), found: '%s'".formatted(key, value));
+        }
+        return parsed;
+    }
+
+    /**
+     * A boolean is taken as it is, and a string is read as {@code true}/{@code yes}/{@code on} or
+     * {@code false}/{@code no}/{@code off} (in any case), so that the result is the same whatever the YAML version or
+     * the markup header (AsciiDoc attributes are strings) the data comes from.
+     *
+     * @return null when the value is not a boolean
+     */
+    static Boolean parseBoolean(Object value) {
+        if (value instanceof Boolean b) {
+            return b;
+        }
+        if (value instanceof String s) {
+            switch (s.trim().toLowerCase(Locale.ROOT)) {
+                case "true", "yes", "on":
+                    return true;
+                case "false", "no", "off":
+                    return false;
+            }
+        }
+        return null;
+    }
 }

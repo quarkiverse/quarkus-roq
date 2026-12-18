@@ -36,6 +36,7 @@ import io.quarkiverse.roq.exception.RoqException;
 import io.quarkiverse.roq.frontmatter.deployment.exception.RoqPluginException;
 import io.quarkiverse.roq.frontmatter.deployment.items.data.RoqFrontMatterDataModificationBuildItem;
 import io.quarkiverse.roq.frontmatter.deployment.items.scan.RoqFrontMatterScannedContentBuildItem;
+import io.quarkiverse.roq.frontmatter.runtime.RoqFrontMatterKeys;
 import io.quarkiverse.roq.frontmatter.runtime.config.RoqSiteConfig;
 import io.quarkiverse.roq.plugin.sitemap.runtime.RoqPluginSitemapTemplateExtension;
 import io.quarkus.arc.deployment.AdditionalBeanBuildItem;
@@ -105,7 +106,7 @@ public class RoqPluginSitemapProcessor {
      * wins over the computed date.
      */
     private static boolean needsLastModified(JsonObject fm) {
-        return fm.getBoolean(SITEMAP, true) && !fm.containsKey(LAST_MODIFIED_AT);
+        return RoqFrontMatterKeys.readBoolean(fm, SITEMAP, true) && !fm.containsKey(LAST_MODIFIED_AT);
     }
 
     private static Instant fsLastModified(Path path) {

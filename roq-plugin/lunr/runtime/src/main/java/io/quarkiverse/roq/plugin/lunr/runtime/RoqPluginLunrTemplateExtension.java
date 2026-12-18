@@ -11,6 +11,7 @@ import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
 
+import io.quarkiverse.roq.frontmatter.runtime.RoqFrontMatterKeys;
 import io.quarkiverse.roq.frontmatter.runtime.RoqTemplateExtension;
 import io.quarkiverse.roq.frontmatter.runtime.model.DocumentPage;
 import io.quarkiverse.roq.frontmatter.runtime.model.NormalPage;
@@ -27,7 +28,8 @@ import io.vertx.core.json.JsonObject;
 public class RoqPluginLunrTemplateExtension {
 
     public static boolean search(Page page) {
-        return page.source().isTargetHtml() && page.data().getBoolean(RoqLunrKeys.SEARCH, !page.noIndexAll());
+        return page.source().isTargetHtml()
+                && RoqFrontMatterKeys.readBoolean(page.data(), RoqLunrKeys.SEARCH, !page.noIndexAll());
     }
 
     public static RawString searchIndex(Site site) {

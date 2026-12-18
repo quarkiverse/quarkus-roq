@@ -17,6 +17,7 @@ import io.quarkiverse.roq.frontmatter.deployment.items.data.RoqFrontMatterRootUr
 import io.quarkiverse.roq.frontmatter.deployment.items.publish.RoqFrontMatterPublishDerivedCollectionBuildItem;
 import io.quarkiverse.roq.frontmatter.deployment.items.publish.RoqFrontMatterPublishDocumentPageBuildItem;
 import io.quarkiverse.roq.frontmatter.deployment.items.publish.RoqFrontMatterPublishNormalPageBuildItem;
+import io.quarkiverse.roq.frontmatter.runtime.RoqFrontMatterKeys;
 import io.quarkiverse.roq.frontmatter.runtime.config.ConfiguredCollection;
 import io.quarkiverse.roq.frontmatter.runtime.config.RoqSiteConfig;
 import io.quarkiverse.roq.frontmatter.runtime.model.PageSource;
@@ -150,10 +151,12 @@ class RoqFrontMatterStep4PublishProcessor {
             return new Paginate(paginate.getInteger("size", 5), paginate.getString("link", DEFAULT_PAGINATE_LINK_TEMPLATE),
                     collection);
         }
-        if (value instanceof String collection) {
+        // a yes/no string is a boolean, not a collection name
+        final Boolean enabled = RoqFrontMatterKeys.parseBoolean(value);
+        if (enabled == null && value instanceof String collection) {
             return new Paginate(5, DEFAULT_PAGINATE_LINK_TEMPLATE, collection);
         }
-        if (value instanceof Boolean paginate && paginate) {
+        if (Boolean.TRUE.equals(enabled)) {
             if (defaultCollection == null) {
                 throw new ConfigurationException("Invalid pagination configuration in " + name);
             }

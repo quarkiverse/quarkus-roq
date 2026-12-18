@@ -10,7 +10,7 @@ public interface RoqMarkdownTwinKeys {
      * <br>
      * ▸ Scope: page / document
      * <br>
-     * ▸ Access: {@code page.data.getBoolean("mdtwin")}
+     * ▸ Access: {@code page.data('mdtwin', true).asBoolean}
      */
     String MDTWIN = "mdtwin";
 

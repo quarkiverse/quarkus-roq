@@ -9,7 +9,7 @@ public interface RoqSitemapKeys {
      * <br>
      * ▸ Scope: page / document
      * <br>
-     * ▸ Access: {@code page.data.getBoolean("sitemap")}
+     * ▸ Access: {@code page.data('sitemap', true).asBoolean}
      */
     String SITEMAP = "sitemap";
 }

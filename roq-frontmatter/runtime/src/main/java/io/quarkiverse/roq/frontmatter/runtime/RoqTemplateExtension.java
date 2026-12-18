@@ -244,6 +244,22 @@ public class RoqTemplateExtension {
     }
 
     /**
+     * Reads a FM data boolean, which can be a boolean or a string ({@code true}/{@code yes}/{@code on} or
+     * {@code false}/{@code no}/{@code off}, in any case) depending on where the data comes from.<br>
+     * Example: "{#if page.data('show-header', true).asBoolean}".
+     *
+     * @throws IllegalArgumentException when the value is something else
+     */
+    public static boolean asBoolean(Object o) {
+        final Boolean parsed = RoqFrontMatterKeys.parseBoolean(o);
+        if (parsed == null) {
+            throw new IllegalArgumentException(
+                    "Expected a boolean (true/false, yes/no or on/off), found: '%s'".formatted(o));
+        }
+        return parsed;
+    }
+
+    /**
      * Normalizes a Front Matter (FM) data field into a list of strings,
      * regardless of whether it's originally defined as:
      * <ul>

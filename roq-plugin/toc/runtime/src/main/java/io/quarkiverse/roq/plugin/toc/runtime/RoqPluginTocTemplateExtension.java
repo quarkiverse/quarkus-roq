@@ -19,6 +19,7 @@ import org.jsoup.nodes.Element;
 import org.jsoup.nodes.Entities;
 import org.jsoup.select.Elements;
 
+import io.quarkiverse.roq.frontmatter.runtime.RoqFrontMatterKeys;
 import io.quarkiverse.roq.frontmatter.runtime.model.Page;
 import io.quarkiverse.roq.frontmatter.runtime.model.PageSource;
 import io.quarkiverse.roq.frontmatter.runtime.model.Site;
@@ -186,7 +187,7 @@ public class RoqPluginTocTemplateExtension {
     }
 
     static boolean isContentTocEnabled(JsonObject data) {
-        return data == null || data.getBoolean("content-toc", true);
+        return data == null || RoqFrontMatterKeys.readBoolean(data, "content-toc", true);
     }
 
     /**

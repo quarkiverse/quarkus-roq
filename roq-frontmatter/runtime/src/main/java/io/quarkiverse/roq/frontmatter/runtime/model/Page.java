@@ -24,6 +24,7 @@ import jakarta.enterprise.inject.Vetoed;
 import org.jboss.logging.Logger;
 
 import io.quarkiverse.roq.exception.RoqException;
+import io.quarkiverse.roq.frontmatter.runtime.RoqFrontMatterKeys;
 import io.quarkiverse.roq.frontmatter.runtime.RoqTemplateAttributes;
 import io.quarkiverse.roq.frontmatter.runtime.exception.RoqStaticFileException;
 import io.quarkiverse.roq.frontmatter.runtime.utils.SoftLazyValue;
@@ -83,7 +84,7 @@ public class Page {
      * and any other indexation plugin. A plugin key set on the page (e.g. `sitemap: true`) wins over it.
      */
     public boolean noIndexAll() {
-        return data().getBoolean(NO_INDEX_ALL, false);
+        return RoqFrontMatterKeys.readBoolean(data(), NO_INDEX_ALL, false);
     }
 
     /**
