@@ -1,4 +1,4 @@
 
-{#if page.data('show-header', true)}
-{#roq/pageHeader title=page.title date=(page.data('show-header-date', true) ? page.date : null) dateStyle=page.data('post-date-style') intro=(page.data('show-header-intro', true) ? page.description : null) /}
+{#if page.data('show-header', true).asBoolean}
+{#roq/pageHeader title=page.title date=(page.data('show-header-date', true).asBoolean ? page.date : null) dateStyle=page.data('post-date-style') intro=(page.data('show-header-intro', true).asBoolean ? page.description : null) /}
 {/if}

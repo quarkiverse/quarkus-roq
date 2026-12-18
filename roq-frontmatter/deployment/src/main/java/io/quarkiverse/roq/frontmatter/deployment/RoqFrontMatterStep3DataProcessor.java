@@ -41,6 +41,7 @@ import io.quarkiverse.roq.frontmatter.deployment.items.data.RoqFrontMatterPagina
 import io.quarkiverse.roq.frontmatter.deployment.items.data.RoqFrontMatterRootUrlBuildItem;
 import io.quarkiverse.roq.frontmatter.deployment.items.data.RoqFrontMatterStaticFileBuildItem;
 import io.quarkiverse.roq.frontmatter.deployment.items.publish.RoqFrontMatterPublishNormalPageBuildItem;
+import io.quarkiverse.roq.frontmatter.runtime.RoqFrontMatterKeys;
 import io.quarkiverse.roq.frontmatter.runtime.config.RoqSiteConfig;
 import io.quarkiverse.roq.frontmatter.runtime.model.PageFiles;
 import io.quarkiverse.roq.frontmatter.runtime.model.PageSource;
@@ -135,7 +136,7 @@ public class RoqFrontMatterStep3DataProcessor {
             }
 
             String dateString = date != null ? date.format(DateTimeFormatter.ISO_ZONED_DATE_TIME) : null;
-            final boolean draft = Boolean.parseBoolean(data.getString(DRAFT, "false"));
+            final boolean draft = RoqFrontMatterKeys.readBoolean(data, DRAFT, false);
             if (!config.draft() && draft) {
                 continue;
             }
@@ -206,7 +207,7 @@ public class RoqFrontMatterStep3DataProcessor {
                         .produce(new RoqFrontMatterDocumentBuildItem(item));
             } else {
                 Object paginate = item.data().getValue(PAGINATE);
-                if (paginate != null && !Boolean.FALSE.equals(paginate)) {
+                if (paginate != null && !Boolean.FALSE.equals(RoqFrontMatterKeys.parseBoolean(paginate))) {
                     // Pagination needs collections size so it's produced after
                     paginatedPagesProducer
                             .produce(new RoqFrontMatterPaginatePageBuildItem(item.url(), item.source(), item.data(),

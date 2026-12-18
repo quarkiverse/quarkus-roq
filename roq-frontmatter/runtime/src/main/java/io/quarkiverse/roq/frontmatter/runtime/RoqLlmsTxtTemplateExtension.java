@@ -13,7 +13,7 @@ import io.quarkus.qute.TemplateExtension;
 public class RoqLlmsTxtTemplateExtension {
 
     public static boolean llmstxt(Page page) {
-        return page.data().getBoolean(LLMSTXT, !page.noIndexAll());
+        return RoqFrontMatterKeys.readBoolean(page.data(), LLMSTXT, !page.noIndexAll());
     }
 
     /**

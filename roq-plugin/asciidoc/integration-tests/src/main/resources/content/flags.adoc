@@ -1,0 +1,6 @@
+= Flags
+:page-layout: flags
+:page-no-index-all: false
+:page-sitemap: no
+
+Attributes are strings.

@@ -6,6 +6,7 @@ import static io.quarkiverse.roq.plugin.sitemap.runtime.RoqSitemapKeys.SITEMAP;
 import java.time.ZonedDateTime;
 import java.util.List;
 
+import io.quarkiverse.roq.frontmatter.runtime.RoqFrontMatterKeys;
 import io.quarkiverse.roq.frontmatter.runtime.model.DocumentPage;
 import io.quarkiverse.roq.frontmatter.runtime.model.NormalPage;
 import io.quarkiverse.roq.frontmatter.runtime.model.Page;
@@ -27,7 +28,7 @@ public class RoqPluginSitemapTemplateExtension {
     }
 
     public static boolean sitemap(Page page) {
-        return page.data().getBoolean(SITEMAP, !page.noIndexAll());
+        return RoqFrontMatterKeys.readBoolean(page.data(), SITEMAP, !page.noIndexAll());
     }
 
     /**

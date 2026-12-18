@@ -29,6 +29,14 @@ public class RoqAsciidocTest {
     }
 
     @Test
+    public void testBooleanAttributes() {
+        // header attributes are strings
+        final String body = RestAssured.when().get("/flags").then().statusCode(200).log().ifValidationFails().extract()
+                .asString();
+        assertThat(body).contains("no-index-all=false sitemap=false");
+    }
+
+    @Test
     public void testError() {
         RestAssured.when().get("/guides/include-error/").then().statusCode(500).log().ifValidationFails();
     }

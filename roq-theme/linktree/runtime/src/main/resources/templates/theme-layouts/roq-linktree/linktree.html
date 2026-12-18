@@ -24,7 +24,7 @@ no-index-all: true
       {/for}
     </div>
 
-    {#if page.data('show-profile', true)}
+    {#if page.data('show-profile', true).asBoolean}
     <div class="lt-separator">
       <i class="ph ph-caret-double-down" style="font-size: 20px;"></i>
     </div>
@@ -33,7 +33,7 @@ no-index-all: true
       {#include partials/roq-linktree/profile /}
     </div>
 
-    {#if page.data('profile-links', true) and cdi:profile.links??}
+    {#if page.data('profile-links', true).asBoolean and cdi:profile.links??}
     <div class="lt-links">
       {#for link in cdi:profile.links}
       {#roq-linktree/linkCard link=link /}

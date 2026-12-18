@@ -19,6 +19,7 @@ import io.quarkiverse.roq.frontmatter.deployment.items.data.RoqFrontMatterDataMo
 import io.quarkiverse.roq.frontmatter.deployment.items.scan.FrontMatterTemplateMetadata;
 import io.quarkiverse.roq.frontmatter.deployment.items.scan.RoqFrontMatterAvailableLayoutsBuildItem;
 import io.quarkiverse.roq.frontmatter.deployment.util.RoqFrontMatterTemplateUtils.TransformedContent;
+import io.quarkiverse.roq.frontmatter.runtime.RoqFrontMatterKeys;
 import io.quarkiverse.roq.frontmatter.runtime.config.ConfiguredCollection;
 import io.quarkiverse.roq.frontmatter.runtime.config.RoqSiteConfig;
 import io.quarkiverse.roq.frontmatter.runtime.model.TemplateSource;
@@ -76,8 +77,8 @@ public final class RoqFrontMatterAssembleUtils {
                             metadata.filePath(), metadata.referencePath(), collection, isPage, data));
         }
 
-        boolean escaped = Boolean.parseBoolean(data.getString(ESCAPE, "false"))
-                || "false".equals(data.getString(QUTE));
+        boolean escaped = RoqFrontMatterKeys.readBoolean(data, ESCAPE, false)
+                || !RoqFrontMatterKeys.readBoolean(data, QUTE, true);
         TransformedContent transformed = applyContentTransforms(content, escaped, metadata.markup(), layoutId, isPage);
 
         TemplateSource source = TemplateSource.create(

@@ -83,8 +83,8 @@ public class RoqPluginMarkdownTwinProcessor {
                 continue;
             }
             // `mdtwin: false` opts the page out, and so does `no-index-all: true` unless the page also sets `mdtwin: true`.
-            final boolean noIndexAll = item.data().getBoolean(RoqFrontMatterKeys.NO_INDEX_ALL, false);
-            if (!item.data().getBoolean(RoqMarkdownTwinKeys.MDTWIN, !noIndexAll)) {
+            final boolean noIndexAll = RoqFrontMatterKeys.readBoolean(item.data(), RoqFrontMatterKeys.NO_INDEX_ALL, false);
+            if (!RoqFrontMatterKeys.readBoolean(item.data(), RoqMarkdownTwinKeys.MDTWIN, !noIndexAll)) {
                 continue;
             }
             // A twin is a static file, served whatever the date, so a page the hybrid plugin keeps for its date gets none.
@@ -93,7 +93,7 @@ public class RoqPluginMarkdownTwinProcessor {
             }
             // A paginated page lists other pages; its source is a Qute loop, not content.
             final Object paginate = item.data().getValue(RoqFrontMatterKeys.PAGINATE);
-            if (paginate != null && !Boolean.FALSE.equals(paginate)) {
+            if (paginate != null && !Boolean.FALSE.equals(RoqFrontMatterKeys.parseBoolean(paginate))) {
                 LOG.debugf("Markdown twin: %s is a paginated listing, no twin", source.path());
                 continue;
             }

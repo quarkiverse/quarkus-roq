@@ -35,6 +35,19 @@ public class RoqFrontMatterDraftTest {
     }
 
     @Test
+    @DisplayName("Post with draft:\"yes\" (a string) returns 404")
+    public void testYesDraftPostNotVisible() {
+        RestAssured.when().get("/posts/yes-draft-post").then().statusCode(404).log().ifValidationFails();
+    }
+
+    @Test
+    @DisplayName("paginate:\"no\" (a string) is a boolean, not a collection name")
+    public void testPaginateNoAsString() {
+        RestAssured.when().get("/not-paged").then().statusCode(200).log().ifValidationFails()
+                .body(org.hamcrest.Matchers.containsString("Not Paged"));
+    }
+
+    @Test
     @DisplayName("Post with draft:false is visible")
     public void testPublishedPostVisible() {
         // Post with draft: false in frontmatter should be visible

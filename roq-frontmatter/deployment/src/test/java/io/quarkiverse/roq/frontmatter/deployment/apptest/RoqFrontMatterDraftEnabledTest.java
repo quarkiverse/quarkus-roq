@@ -59,13 +59,14 @@ public class RoqFrontMatterDraftEnabledTest {
     }
 
     @Test
-    @DisplayName("Index shows all 5 posts when drafts enabled")
+    @DisplayName("Index shows all 6 posts when drafts enabled")
     public void testIndexContainsAllPostsWhenDraftEnabled() {
         // Index page should show ALL posts when site.draft=true
         RestAssured.when().get("/").then().statusCode(200).log().ifValidationFails()
-                .body("html.body.div.h1.size()", equalTo(5)) // All 5 posts visible
+                .body("html.body.div.h1.size()", equalTo(6)) // All 6 posts visible
                 .body("html.body.div.h1*.text()",
-                        hasItems("Draft Post", "Published Post", "Normal Post", "Auto Draft Post", "Override Draft Post"));
+                        hasItems("Draft Post", "Yes Draft Post", "Published Post", "Normal Post", "Auto Draft Post",
+                                "Override Draft Post"));
     }
 
     @Test

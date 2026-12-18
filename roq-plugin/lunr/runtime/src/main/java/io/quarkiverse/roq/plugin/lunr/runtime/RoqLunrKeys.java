@@ -9,7 +9,7 @@ public interface RoqLunrKeys {
      * <br>
      * ▸ Scope: page / document
      * <br>
-     * ▸ Access: {@code page.data.getBoolean("search")}
+     * ▸ Access: {@code page.data('search', true).asBoolean}
      */
     String SEARCH = "search";
 
