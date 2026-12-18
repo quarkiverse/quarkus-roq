@@ -33,6 +33,20 @@ A site whose layout writes its head without the `seo` tag, or that overrides `ta
 {|`{#seoAlternates page /}`|} in its head to show it. Set `seoAlternates: false` in the FM data to keep the link off a
 page; the page still gets its twin. Templates read the twin's URL as `page.data.markdownTwin`.
 
+A twin has the content of its page but not the navigation around it. On a site that has an `llms.txt` page, such as
+`content/llms.txt`, each twin therefore ends with a thematic break and a line that links to it, so an agent that reads
+a twin finds the list of the other pages:
+
+```markdown
+---
+
+For the list of all pages on this site, see [llms.txt](https://example.com/llms.txt).
+```
+
+The line is in English, and its URL is absolute when `site.url` is set. Set
+`quarkus.roq.plugin.markdown-twin.llms-txt-link=false` to leave the line out. A site without that page gets none; an
+`llms.txt` served from `public/` is not a page.
+
 Add the dependency and every page gets a twin. Use `mdtwin: false` in the FM data to keep a page out:
 
 ```yaml
@@ -45,7 +59,7 @@ mdtwin: false
 `no-index-all: true` keeps a page out of the twins too, as it does for the sitemap, llms.txt and search. Set
 `mdtwin: true` on the same page to publish its twin anyway.
 
-Three build-time options under `quarkus.roq.plugin.markdown-twin` scope the generation, which runs on every dev-mode
+These build-time options under `quarkus.roq.plugin.markdown-twin` control the generation, which runs on every dev-mode
 restart:
 
 | Option | Default | What it does |
@@ -53,6 +67,7 @@ restart:
 | `enabled` | `true` | Generates twins. `%dev.quarkus.roq.plugin.markdown-twin.enabled=false` skips them in dev mode; no page advertises a twin then. |
 | `include` | unset | Page paths to twin, such as `/guides/**`. Unset means every eligible page. |
 | `exclude` | unset | Page paths to skip, such as `/version/**`. Applied after `include`. |
+| `llms-txt-link` | `true` | Ends each twin with a link to the site's `llms.txt` page, when the site has one. |
 
 A pattern is a glob unless it starts with `regex:`, and a `glob:` prefix is accepted too, as in `site.ignored-files`.
 A leading or trailing slash is ignored, and a tree pattern such as `/guides/**` covers the landing page `/guides/` too.

@@ -89,7 +89,7 @@ class TwinPathTest {
         assertThat(first.crossReferenceSuffix()).isEqualTo("/index.md");
 
         final List<RoqFrontMatterStaticFileBuildItem> files = new ArrayList<>();
-        processor.publishTwins(pages, files::add);
+        processor.publishTwins(config(true), null, templates, pages, files::add);
         assertThat(files).extracting(RoqFrontMatterStaticFileBuildItem::link).containsExactly("docs/basics/index.md",
                 "docs/kept/index.md");
         assertThat(new String(files.get(0).content(), StandardCharsets.UTF_8)).isEqualTo("# Basics\n");
@@ -126,13 +126,94 @@ class TwinPathTest {
         assertThat(pages).extracting(RoqPageMarkdownBuildItem::path).containsExactly("docs/basics/index.md");
     }
 
+    @Test
+    void aTwinEndsWithALinkToTheLlmsTxtOfTheSite() {
+        final RootUrl root = new RootUrl("https://example.org", "/");
+        final List<RoqFrontMatterPageTemplateBuildItem> templates = List.of(
+                page("markdown", "docs/basics/", new JsonObject().put("title", "Basics"), root),
+                page("html", "llms.txt", new JsonObject().put("title", "llms.txt"), root));
+        final List<RoqPageMarkdownBuildItem> pages = new ArrayList<>();
+        processor.convertPages(config(true), null, new RoqFrontMatterRootUrlBuildItem(root), templates,
+                List.of(markdownConverter()), pages::add);
+        // The link is not part of the converted page, which other build steps read.
+        assertThat(pages).extracting(RoqPageMarkdownBuildItem::markdown).containsExactly("# Basics\n");
+
+        final List<RoqFrontMatterStaticFileBuildItem> files = new ArrayList<>();
+        processor.publishTwins(config(true), null, templates, pages, files::add);
+        assertThat(new String(files.get(0).content(), StandardCharsets.UTF_8)).isEqualTo("# Basics\n\n---\n\n"
+                + "For the list of all pages on this site, see [llms.txt](https://example.org/llms.txt).\n");
+    }
+
+    @Test
+    void withoutAnLlmsTxtATwinGetsNoLink() {
+        final RootUrl root = new RootUrl("https://example.org", "/");
+        final List<RoqFrontMatterPageTemplateBuildItem> templates = List.of(
+                page("markdown", "docs/basics/", new JsonObject().put("title", "Basics"), root));
+        final List<RoqPageMarkdownBuildItem> pages = new ArrayList<>();
+        processor.convertPages(config(true), null, new RoqFrontMatterRootUrlBuildItem(root), templates,
+                List.of(markdownConverter()), pages::add);
+
+        final List<RoqFrontMatterStaticFileBuildItem> files = new ArrayList<>();
+        processor.publishTwins(config(true), null, templates, pages, files::add);
+        assertThat(new String(files.get(0).content(), StandardCharsets.UTF_8)).isEqualTo("# Basics\n");
+    }
+
+    @Test
+    void theLlmsTxtLinkCanBeTurnedOff() {
+        final RootUrl root = new RootUrl("https://example.org", "/");
+        final List<RoqFrontMatterPageTemplateBuildItem> templates = List.of(
+                page("markdown", "docs/basics/", new JsonObject().put("title", "Basics"), root),
+                page("html", "llms.txt", new JsonObject().put("title", "llms.txt"), root));
+        final List<RoqPageMarkdownBuildItem> pages = new ArrayList<>();
+        final MarkdownTwinConfig noLink = config(true, false);
+        processor.convertPages(noLink, null, new RoqFrontMatterRootUrlBuildItem(root), templates,
+                List.of(markdownConverter()), pages::add);
+
+        final List<RoqFrontMatterStaticFileBuildItem> files = new ArrayList<>();
+        processor.publishTwins(noLink, null, templates, pages, files::add);
+        assertThat(new String(files.get(0).content(), StandardCharsets.UTF_8)).isEqualTo("# Basics\n");
+    }
+
+    @Test
+    void theLlmsTxtPageIsTheOneUnderThePathPrefixOfTheSite() {
+        final RootUrl root = new RootUrl("https://example.org", "/");
+        final List<RoqFrontMatterPageTemplateBuildItem> templates = List.of(
+                page("html", "docs/llms.txt", new JsonObject().put("title", "Not the site's"), root),
+                page("html", "bar/llms.txt", new JsonObject().put("title", "llms.txt"), root));
+        // No page at llms.txt itself, so a site without a path prefix has none.
+        assertThat(RoqPluginMarkdownTwinProcessor.llmsTxtUrl(templates, "")).isNull();
+        assertThat(RoqPluginMarkdownTwinProcessor.llmsTxtUrl(templates, null)).isNull();
+        // With site.path-prefix=/bar/, the pages of the site live under bar/.
+        assertThat(RoqPluginMarkdownTwinProcessor.llmsTxtUrl(templates, "/bar/"))
+                .isEqualTo("https://example.org/bar/llms.txt");
+        assertThat(RoqPluginMarkdownTwinProcessor.llmsTxtUrl(templates, "bar"))
+                .isEqualTo("https://example.org/bar/llms.txt");
+    }
+
+    @Test
+    void theLinkIsSetApartFromALastLineOfText() {
+        // Without the blank line, Markdown reads "Last line\n---" as a heading.
+        assertThat(RoqPluginMarkdownTwinProcessor.withLlmsTxtLink("# Basics\n\nLast line", "https://example.org/llms.txt"))
+                .isEqualTo("# Basics\n\nLast line\n\n---\n\n"
+                        + "For the list of all pages on this site, see [llms.txt](https://example.org/llms.txt).\n");
+    }
+
     private static RoqMarkdownConverterBuildItem markdownConverter() {
         return new RoqMarkdownConverterBuildItem("markdown",
                 conversion -> Optional.of("# " + conversion.title() + "\n"));
     }
 
     private static MarkdownTwinConfig config(boolean enabled, String... exclude) {
+        return config(enabled, true, exclude);
+    }
+
+    private static MarkdownTwinConfig config(boolean enabled, boolean llmsTxtLink, String... exclude) {
         return new MarkdownTwinConfig() {
+            @Override
+            public boolean llmsTxtLink() {
+                return llmsTxtLink;
+            }
+
             @Override
             public boolean enabled() {
                 return enabled;

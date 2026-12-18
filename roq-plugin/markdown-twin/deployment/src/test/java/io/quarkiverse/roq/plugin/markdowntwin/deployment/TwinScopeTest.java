@@ -29,6 +29,11 @@ class TwinScopeTest {
             public Optional<List<String>> exclude() {
                 return exclude == null ? Optional.empty() : Optional.of(exclude);
             }
+
+            @Override
+            public boolean llmsTxtLink() {
+                return true;
+            }
         });
     }
 

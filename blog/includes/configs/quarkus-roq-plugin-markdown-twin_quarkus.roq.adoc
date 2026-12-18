@@ -82,5 +82,28 @@ endif::add-copy-button-to-env-var[]
 |list of string
 |
 
+a|icon:lock[title=Fixed at build time] [[quarkus-roq-plugin-markdown-twin_quarkus-roq-plugin-markdown-twin-llms-txt-link]] [.property-path]##link:#quarkus-roq-plugin-markdown-twin_quarkus-roq-plugin-markdown-twin-llms-txt-link[`+++quarkus.roq.plugin.markdown-twin.llms-txt-link+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.roq.plugin.markdown-twin.llms-txt-link+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Whether each twin ends with a link to the site's `llms.txt`.
+
+A twin has the content of its page but not the navigation around it, so an agent that reads a twin has no list of the other pages of the site. On a site that has an `llms.txt` page, such as `content/llms.txt`, each twin ends with a thematic break and one line, in English, that links to it. A site without that page gets no line, whatever the value of this option; an `llms.txt` served from `public/` is not a page.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_ROQ_PLUGIN_MARKDOWN_TWIN_LLMS_TXT_LINK+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_ROQ_PLUGIN_MARKDOWN_TWIN_LLMS_TXT_LINK+++`
+endif::add-copy-button-to-env-var[]
+--
+|boolean
+|`+++true+++`
+
 |===
 
