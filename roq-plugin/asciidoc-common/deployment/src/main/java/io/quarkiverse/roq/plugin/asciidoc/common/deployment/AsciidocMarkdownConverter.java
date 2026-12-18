@@ -40,8 +40,9 @@ import io.yupiik.asciidoc.renderer.markdown.GithubFlavoredMarkdownRenderer;
  * {@code asciidoc} markup, for the Markdown twin plugin and any other build step that needs a page as Markdown.
  * <p>
  * The page attributes mirror the ones the AsciidoctorJ plugin injects when it renders the page ({@code site-url},
- * {@code site-path}, {@code page-url}, {@code page-path}, {@code docname} and {@code relfileprefix}), so references
- * such as {@code {site-url}} and cross references resolve the same way in the Markdown; the site's
+ * {@code site-path}, {@code site-root}, {@code page-url}, {@code page-path}, {@code docname} and
+ * {@code relfileprefix}), so references such as {@code {site-url}} and cross references resolve the same way in the
+ * Markdown; the site's
  * {@code quarkus.asciidoc.attributes.*} and the page's {@code asciidoc-attributes} front matter apply as on the page.
  * <p>
  * The conversion never fails a build: any problem, a {@link StackOverflowError} thrown by the parser included, is
@@ -138,6 +139,10 @@ public final class AsciidocMarkdownConverter implements RoqMarkdownConverterBuil
         }
         final Map<String, String> attributes = new LinkedHashMap<>();
         attributes.put("docname", removeExtension(path.getFileName().toString()));
+        if (conversion.siteDir() != null) {
+            putIfPresent(attributes, RoqAsciidocAttributes.SITE_ROOT,
+                    RoqAsciidocAttributes.siteRoot(conversion.siteDir().toString()));
+        }
         try {
             if (conversion.rootUrl() != null) {
                 putIfPresent(attributes, "site-url", conversion.rootUrl().absolute());

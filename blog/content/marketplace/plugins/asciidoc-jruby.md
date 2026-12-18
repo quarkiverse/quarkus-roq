@@ -31,6 +31,16 @@ You may use includes from anywhere in the site directory. Make sure the included
 include::_includes/attributes.adoc[]
 ```
 
+{|
+An include path is relative to the page. To include a file from elsewhere in the site, whatever the depth of the page, start the path with the `{site-root}` attribute:
+
+```asciidoc
+include::{site-root}/public/examples/script.sh[]
+```
+
+Roq reads the document header for the page data without `{site-root}`, so an include in the header that sets page attributes, such as `:description:`, must use a path relative to the page.
+|}
+
 ### Headers
 
 AsciiDoc headers are parsed by Roq and used as page data:
@@ -51,6 +61,7 @@ AsciiDoc headers are parsed by Roq and used as page data:
 |---|---|
 | `{site-url}` | The full site url (e.g. `https://my-site.com/blog/`) |
 | `{site-path}` | The site path (e.g. `/blog/`) |
+| `{site-root}` | The absolute path of the site directory, with forward slashes (e.g. `/home/me/my-site`) |
 | `{page-url}` | The full page url (e.g. `https://my-site.com/blog/about/`) |
 | `{page-path}` | The page path (e.g. `/blog/about`) |
 |}
