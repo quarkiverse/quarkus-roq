@@ -39,7 +39,7 @@ import io.vertx.core.Vertx;
 import io.vertx.core.buffer.Buffer;
 import io.vertx.core.file.FileSystem;
 import io.vertx.core.http.HttpResponseExpectation;
-import io.vertx.core.http.impl.MimeMapping;
+import io.vertx.core.http.MimeMapping;
 import io.vertx.ext.web.RoutingContext;
 import io.vertx.ext.web.client.HttpResponse;
 import io.vertx.ext.web.client.WebClient;
@@ -196,7 +196,7 @@ public class RoqGenerator implements Handler<RoutingContext> {
         }
 
         static FileKind typeOf(String outputPath) {
-            final String mime = MimeMapping.getMimeTypeForFilename(outputPath);
+            final String mime = MimeMapping.mimeTypeForFilename(outputPath);
             if (mime == null) {
                 return FileKind.OTHER;
             }
