@@ -26,8 +26,6 @@ import org.jboss.jandex.DotName;
 import org.jboss.jandex.MethodInfo;
 import org.jboss.logging.Logger;
 
-import com.fasterxml.jackson.databind.json.JsonMapper;
-
 import io.quarkiverse.roq.data.deployment.converters.DataConverterFinder;
 import io.quarkiverse.roq.data.deployment.converters.JsonConverter;
 import io.quarkiverse.roq.data.deployment.exception.DataConversionException;
@@ -55,6 +53,7 @@ import io.quarkus.deployment.builditem.AdditionalIndexedClassesBuildItem;
 import io.quarkus.deployment.builditem.CombinedIndexBuildItem;
 import io.quarkus.deployment.builditem.HotDeploymentWatchedFileBuildItem;
 import io.vertx.core.json.JsonObject;
+import tools.jackson.databind.json.JsonMapper;
 
 public class RoqDataReaderProcessor {
 

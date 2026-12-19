@@ -3,10 +3,10 @@ package io.quarkiverse.roq.migration;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ObjectNode;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 
 /**
  * Reads YAML front matter the way Roq does, without depending on Roq's build-time modules.
@@ -44,7 +44,7 @@ public final class FrontMatter {
     /**
      * @return the front matter fields, in order; empty if there are none
      */
-    public static ObjectNode read(YAMLMapper mapper, String content) throws JsonProcessingException {
+    public static ObjectNode read(YAMLMapper mapper, String content) throws JacksonException {
         int end = content.indexOf("---", 3);
         String yaml = end == -1 ? "" : content.substring(3, end).trim();
         if (yaml.isBlank()) {

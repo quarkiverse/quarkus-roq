@@ -6,12 +6,11 @@ import java.time.LocalDate;
 
 import org.junit.jupiter.api.Test;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
-
 import io.quarkiverse.roq.RoqJacksonSettings;
 import io.quarkiverse.roq.data.runtime.DataFormat;
 import io.quarkiverse.roq.data.runtime.DataSerializer;
+import tools.jackson.databind.PropertyNamingStrategies;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 
 /** The writer maps data with the same settings the data is read with. */
 class RoqJacksonSettingsTest {

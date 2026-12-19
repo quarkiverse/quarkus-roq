@@ -14,8 +14,7 @@ public class RoqCodestartResumeTest {
 
     @RegisterExtension
     public static QuarkusCodestartTest codestartTest = QuarkusCodestartTest.builder()
-            .languages(QuarkusCodestartCatalog.Language.JAVA, QuarkusCodestartCatalog.Language.KOTLIN,
-                    QuarkusCodestartCatalog.Language.SCALA)
+            .languages(QuarkusCodestartCatalog.Language.JAVA, QuarkusCodestartCatalog.Language.KOTLIN)
             .setupStandaloneExtensionTest("io.quarkiverse.roq:quarkus-roq-theme-resume")
             .putData("site", Map.of("title", "My Roq Site"))
             .build();

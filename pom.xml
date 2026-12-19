@@ -40,11 +40,11 @@
         <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-        <quarkus.version>3.40.1.2</quarkus.version>
+        <quarkus.version>4.0.1</quarkus.version>
         <quarkus-qute-web.version>3.4.5</quarkus-qute-web.version>
         <asciidoctorj.version>3.0.1</asciidoctorj.version>
         <asciidoctorj-diagram.version>3.2.1</asciidoctorj-diagram.version>
-        <quarkus-web-bundler.version>3.0.0</quarkus-web-bundler.version>
+        <quarkus-web-bundler.version>4.0.0</quarkus-web-bundler.version>
         <asciidoc-java.version>1.3.1</asciidoc-java.version>
         <jandex.version>3.6.1</jandex.version>
         <jsoup.version>1.24.1</jsoup.version>

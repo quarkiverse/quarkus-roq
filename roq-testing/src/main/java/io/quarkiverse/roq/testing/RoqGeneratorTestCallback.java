@@ -5,7 +5,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.quarkiverse.roq.generator.runtime.RoqGenerator;
 import io.quarkus.arc.Arc;
-import io.quarkus.test.common.RestAssuredURLManager;
+import io.quarkus.test.common.RestAssuredStateManager;
 import io.quarkus.test.junit.callback.*;
 import io.vertx.core.Vertx;
 import io.vertx.core.http.HttpServer;
@@ -60,7 +60,7 @@ public class RoqGeneratorTestCallback
                     router.route("/*").handler(staticHandler);
                     // Start the HTTP server
                     httpServer = vertx.createHttpServer(new HttpServerOptions().setPort(options.port()));
-                    httpServer.requestHandler(router).listen(result -> {
+                    httpServer.requestHandler(router).listen().onComplete(result -> {
                         if (result.failed()) {
                             throw new RuntimeException("Failed to start Roq test static server", result.cause());
                         }
@@ -73,7 +73,7 @@ public class RoqGeneratorTestCallback
         @Override
         public void beforeTestExecution(QuarkusTestMethodContext context) {
             if (this.options != null) {
-                RestAssuredURLManager.setURL(false, this.options.port());
+                RestAssuredStateManager.setURL(false, this.options.port());
             }
         }
 
@@ -83,7 +83,7 @@ public class RoqGeneratorTestCallback
             if (httpServer != null) {
                 this.options = null;
                 this.started.set(false);
-                httpServer.close(result -> {
+                httpServer.close().onComplete(result -> {
                     if (result.failed()) {
                         System.err.println("Failed to stop Roq test static server: " + result.cause().getMessage());
                     }

@@ -3,10 +3,9 @@ package io.quarkiverse.roq.migration;
 import java.io.IOException;
 import java.util.List;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-
 import io.quarkiverse.roq.migration.engine.ProjectDependency;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Maps the npm packages a migrated site used to mvnpm dependencies, which the Quarkus Web Bundler resolves imports

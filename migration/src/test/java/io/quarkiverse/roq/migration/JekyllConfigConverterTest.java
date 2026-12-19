@@ -52,7 +52,7 @@ class JekyllConfigConverterTest {
                 url: https://example.com
                 """;
         Properties props = converter.createApplicationProperties(
-                new com.fasterxml.jackson.dataformat.yaml.YAMLMapper().readTree(configYaml));
+                new tools.jackson.dataformat.yaml.YAMLMapper().readTree(configYaml));
         assertEquals("https://example.com", props.getProperty("site.url"),
                 "Jekyll url should map to site.url in application.properties");
     }
@@ -746,7 +746,7 @@ class JekyllConfigConverterTest {
                     outfilesuffix: ''
                 """;
         Properties props = converter.createApplicationProperties(
-                new com.fasterxml.jackson.dataformat.yaml.YAMLMapper().readTree(configYaml));
+                new tools.jackson.dataformat.yaml.YAMLMapper().readTree(configYaml));
         assertEquals("font", props.getProperty("quarkus.asciidoc.attributes.icons"),
                 "Jekyll asciidoctor.attributes.icons should map to quarkus.asciidoc.attributes.icons");
         assertEquals("highlightjs", props.getProperty("quarkus.asciidoc.attributes.source-highlighter"),
@@ -767,7 +767,7 @@ class JekyllConfigConverterTest {
                 title: Test Site
                 """;
         Properties props = converter.createApplicationProperties(
-                new com.fasterxml.jackson.dataformat.yaml.YAMLMapper().readTree(configYaml));
+                new tools.jackson.dataformat.yaml.YAMLMapper().readTree(configYaml));
         assertNull(props.getProperty("quarkus.asciidoc.attributes.idseparator"),
                 "idseparator should only be set when asciidoctor config is present");
         assertNull(props.getProperty("quarkus.asciidoc.attributes.idprefix"),
@@ -786,7 +786,7 @@ class JekyllConfigConverterTest {
                     icons:
                 """;
         Properties props = converter.createApplicationProperties(
-                new com.fasterxml.jackson.dataformat.yaml.YAMLMapper().readTree(configYaml));
+                new tools.jackson.dataformat.yaml.YAMLMapper().readTree(configYaml));
         assertEquals("true", props.getProperty("quarkus.asciidoc.attributes.icons"),
                 "Jekyll asciidoctor.attributes.icons should map to quarkus.asciidoc.attributes.icons");
     }

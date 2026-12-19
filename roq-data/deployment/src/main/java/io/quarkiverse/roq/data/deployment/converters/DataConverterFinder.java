@@ -1,10 +1,9 @@
 package io.quarkiverse.roq.data.deployment.converters;
 
-import com.fasterxml.jackson.databind.json.JsonMapper;
-import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
-
 import io.quarkiverse.roq.data.deployment.DataConverter;
 import io.quarkiverse.roq.data.runtime.DataFormat;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 
 public final class DataConverterFinder {
 

@@ -7,11 +7,11 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
-import com.fasterxml.jackson.databind.JavaType;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JavaType;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Merges the data tree of a bean into the data tree of the original file.
@@ -56,7 +56,7 @@ final class TreeMerger {
         final boolean isMap = properties == DataSchema.MAP;
         final List<String> keys = new ArrayList<>();
         final Map<String, JsonNode> values = new HashMap<>();
-        for (Iterator<Map.Entry<String, JsonNode>> it = original.fields(); it.hasNext();) {
+        for (Iterator<Map.Entry<String, JsonNode>> it = original.properties().iterator(); it.hasNext();) {
             final Map.Entry<String, JsonNode> entry = it.next();
             final String key = entry.getKey();
             final JsonNode originalValue = entry.getValue();
@@ -80,7 +80,7 @@ final class TreeMerger {
         }
         // new keys are inserted after the closest preceding key, in the bean order
         String previous = null;
-        for (Iterator<Map.Entry<String, JsonNode>> it = updated.fields(); it.hasNext();) {
+        for (Iterator<Map.Entry<String, JsonNode>> it = updated.properties().iterator(); it.hasNext();) {
             final Map.Entry<String, JsonNode> entry = it.next();
             final String key = entry.getKey();
             if (original.has(key)) {
@@ -128,7 +128,7 @@ final class TreeMerger {
             final Map<String, JavaType> properties = schema.properties(type);
             final boolean isMap = properties == DataSchema.MAP;
             final ObjectNode result = factory.objectNode();
-            for (Iterator<Map.Entry<String, JsonNode>> it = updated.fields(); it.hasNext();) {
+            for (Iterator<Map.Entry<String, JsonNode>> it = updated.properties().iterator(); it.hasNext();) {
                 final Map.Entry<String, JsonNode> entry = it.next();
                 if (isMap) {
                     result.set(entry.getKey(), fresh(entry.getValue(), schema.mapValueType(type)));
@@ -186,7 +186,7 @@ final class TreeMerger {
     static int similarity(JsonNode a, JsonNode b) {
         if (a.isObject() && b.isObject()) {
             int score = 1;
-            for (Iterator<Map.Entry<String, JsonNode>> it = a.fields(); it.hasNext();) {
+            for (Iterator<Map.Entry<String, JsonNode>> it = a.properties().iterator(); it.hasNext();) {
                 final Map.Entry<String, JsonNode> entry = it.next();
                 if (same(entry.getValue(), b.get(entry.getKey()))) {
                     score++;

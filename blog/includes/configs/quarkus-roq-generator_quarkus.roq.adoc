@@ -27,8 +27,8 @@ RoqSelection produce() ++{++
     return new RoqSelection(List.of(
             SelectedPath.builder().html("/roq?name=foo").build(),
             SelectedPath.builder().html("/blog/hello/").build(),
-            SelectedPath.builder().path("/api/hello?name=foo").outputPath("/hello-foo.json").build()));`
-}
+            SelectedPath.builder().path("/api/hello?name=foo").outputPath("/hello-foo.json").build()));
+++}++`
 ```
 
 
