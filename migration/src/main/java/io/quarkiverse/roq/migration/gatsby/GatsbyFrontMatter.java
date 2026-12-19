@@ -11,8 +11,8 @@ import io.quarkiverse.roq.migration.engine.TargetSite;
 /**
  * Converts Gatsby front matter to Roq's, and gives the site its index page.
  * <p>
- * Pages without front matter are left alone, so whatever else uses them sees the same files; the layouts give them a
- * title from their file name, and {@code site.page-link=/:path/} a Gatsby-style URL.
+ * Pages without front matter are left alone, so whatever else uses them sees the same files; {@code site.page-title-fallback}
+ * gives them a title from their file name, and {@code site.page-link=/:path/} a Gatsby-style URL.
  */
 final class GatsbyFrontMatter {
 
@@ -66,6 +66,13 @@ final class GatsbyFrontMatter {
         }
         if (!has(yaml, "description") && metadata.containsKey("description")) {
             index.append("description: ").append(quote(metadata.get("description"))).append("\n");
+        }
+        String author = metadata.getOrDefault("author", "").strip();
+        // Credited on every page, as Gatsby's starters do; their Seo puts this handle in twitter:creator, e.g. @gatsbyjs
+        if (author.startsWith("@") && author.length() > 1 && !has(yaml, "twitter")) {
+            index.append("twitter: ").append(quote(author.substring(1))).append("\n");
+        } else if (!author.isEmpty() && !author.startsWith("@") && !has(yaml, "author")) {
+            index.append("author: ").append(quote(author)).append("\n");
         }
         if (!has(yaml, "layout")) {
             // The home page shows its content without repeating the site title as a heading

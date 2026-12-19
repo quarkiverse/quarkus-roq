@@ -131,6 +131,8 @@ public class GatsbyMigrator extends SiteMigrator {
         }
         // Gatsby serves pages at /<slug>/; Roq's :path is the slugified file path, which matches
         properties.append("site.page-link=/:path/\n");
+        // A page without a title is titled after its file name, as Gatsby wikis do: Some-Page.md is "Some Page"
+        properties.append("site.page-title-fallback=pretty-file-name\n");
         // Markdown pages often contain code with braces; with this, only {=...} is a Qute expression
         properties.append("quarkus.qute.alt-expr-syntax=true\n");
         Files.writeString(config, properties);
