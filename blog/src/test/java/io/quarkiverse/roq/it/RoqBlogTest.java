@@ -161,6 +161,16 @@ public class RoqBlogTest {
     }
 
     @Test
+    public void testTwinEndsWithALinkToLlmsTxt() {
+        // The site publishes /llms.txt, so each twin ends with a link to it: a twin has no navigation of its own.
+        RestAssured.when().get("/posts/welcome-to-roq/index.md").then().statusCode(200)
+                .body(containsString("\n\n---\n\nFor the list of all pages on this site, see [llms.txt]("))
+                .body(endsWith("/llms.txt).\n"));
+        RestAssured.when().get("/docs/basics/index.md").then().statusCode(200)
+                .body(endsWith("/llms.txt).\n"));
+    }
+
+    @Test
     public void testTwinOptOut() {
         // markups/twin-optout.md sets `mdtwin: false`, so no twin is published; the key is independent of `llmstxt`, so
         // the page is still listed in llms.txt.
