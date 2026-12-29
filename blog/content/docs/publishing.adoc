@@ -91,7 +91,8 @@ stages:
 
 build_roq:
   # Look for appropriate maven docker images in https://hub.docker.com/_/maven/tags
-  image: "maven:3.9.9-eclipse-temurin-23-alpine"
+  # Alpine images don't work: the Web Bundler runs Deno, which needs glibc
+  image: "maven:3.9.9-eclipse-temurin-23"
   stage: build
   # Generate the static site on merge request events and on the main branch
   script:
@@ -114,6 +115,8 @@ deploy_roq:
   needs:
     - build_roq
   script:
+    # The `public` directory of the project is already part of the generated site
+    - rm -rf public
     - cp -R target/roq public
     - echo "Quarkus Roq static site deployed to Gitlab Pages at $CI_PAGES_URL"
   rules:
