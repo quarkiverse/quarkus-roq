@@ -8,7 +8,7 @@
     <title><![CDATA[ {#if site.title}{site.title.raw}{/if} ]]></title>
     <description><![CDATA[ {#if site.description}{site.description.raw}{/if} ]]></description>
     <link>{site.url.absolute}</link>
-    <atom:link href="{site.url('rss.xml').absolute}" rel="self" type="application/rss+xml"/>
+    <atom:link href="{page.url.absolute}" rel="self" type="application/rss+xml"/>
     <generator>Quarkus Roq</generator>
     {#if site.collections.get(name)}
     <lastBuildDate>{#if site.collections.get(name).size > 0}{site.collections.get(name).get(0).date.rfc822}{/if}</lastBuildDate>
@@ -18,7 +18,7 @@
         <link>{post.url.absolute}</link>
         <guid isPermaLink="false">{post.url.absolute}</guid>
         <pubDate>{post.date.rfc822}</pubDate>
-        <description><![CDATA[{#if post.description}{post.description.raw}{/if}]]></description>
+        <description><![CDATA[{#if post.description}{post.description.raw}{#else}{post.contentAbstract(50).trim.raw}{/if}]]></description>
         {#if cl >= 0}
         {#if cl == 0}
         <content:encoded><![CDATA[{post.content.absoluteUrls(post.url.absolute).raw}<div style="margin-top: 50px; font-style: italic;"><strong><a href="{post.url.absolute}">Keep reading</a>.</strong></div><br /> <br />]]></content:encoded>
