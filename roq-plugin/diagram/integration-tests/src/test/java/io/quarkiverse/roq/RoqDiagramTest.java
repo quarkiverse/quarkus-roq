@@ -2,11 +2,14 @@ package io.quarkiverse.roq;
 
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.RestAssured;
 
 @QuarkusTest
+@DisabledOnOs(value = OS.WINDOWS, disabledReason = "Kroki is a Linux container, which the Windows CI cannot run")
 public class RoqDiagramTest {
 
     @Test
