@@ -1093,7 +1093,7 @@ dependencies {
 
 The BOM does not manage the Quarkus version: keep importing the Quarkus platform BOM next to it.
 
-NOTE: `quarkus-roq-bom` is not available for Roq 2.2.0 and older.
+NOTE: `quarkus-roq-bom` is not available for Roq 2.3.0 and older.
 
 To check which versions end up in your build:
 
