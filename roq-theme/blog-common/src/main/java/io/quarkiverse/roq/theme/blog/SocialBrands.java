@@ -65,7 +65,9 @@ public class SocialBrands {
             Map.entry("social-instagram",
                     new ContactBrand("instagram", "fa-brands fa-instagram", "https://instagram.com/")),
             Map.entry("social-telegram",
-                    new ContactBrand("telegram", "fa-brands fa-telegram", "https://t.me/")));
+                    new ContactBrand("telegram", "fa-brands fa-telegram", "https://t.me/")),
+            Map.entry("social-gitlab",
+                    new ContactBrand("gitlab", "fa-brands fa-gitlab", "https://gitlab.com/")));
 
     static List<ShareLink> share(JsonObject data) {
         List<ShareLink> result = new ArrayList<>();
