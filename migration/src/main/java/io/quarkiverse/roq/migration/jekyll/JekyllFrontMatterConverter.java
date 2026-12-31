@@ -28,6 +28,7 @@ public class JekyllFrontMatterConverter {
 
     private static final Pattern NEWURL_LINE = Pattern.compile("^newUrl:[ \\t]*(.*)\\n", Pattern.MULTILINE);
 
+    private static final Pattern FRONT_MATTER_FILE = Pattern.compile("\\.(?:md|markdown|adoc|asciidoc|html)$");
     private static final Pattern EXCERPT_LINE = Pattern.compile("^excerpt:[ \\t]*(.*)\\n", Pattern.MULTILINE);
 
     /**
@@ -41,9 +42,10 @@ public class JekyllFrontMatterConverter {
 
         Path configFile = projectDir.resolve("_config.yml");
         JsonNode config = Files.exists(configFile)
-                ? Yaml.readTree(Files.readString(configFile))
+                ? Yaml.readTree(JekyllBooleans.rewrite(Files.readString(configFile)))
                 : null;
 
+        convertBooleans(projectDir);
         prefixIncludeTargets(contentDir);
 
         // Merge redirect duplicates in content/ and in pre-move _<collection> dirs
@@ -79,6 +81,39 @@ public class JekyllFrontMatterConverter {
         convertNewUrlToAliases(contentDir);
         convertExcerpts(contentDir);
         convertPagination(contentDir, config);
+    }
+
+    /**
+     * Rewrite the YAML 1.1 boolean words ({@code yes/no/on/off}) of front matters and data files to
+     * {@code true/false}, which is what Roq reads as a boolean.
+     */
+    public void convertBooleans(Path projectDir) throws IOException {
+        final List<Path> files = new ArrayList<>();
+        try (Stream<Path> dirs = Files.list(projectDir)) {
+            for (Path dir : dirs.filter(Files::isDirectory).filter(JekyllFrontMatterConverter::isSiteSource).toList()) {
+                try (Stream<Path> paths = Files.walk(dir)) {
+                    paths.filter(Files::isRegularFile).forEach(files::add);
+                }
+            }
+        }
+        for (Path file : files) {
+            final String name = file.getFileName().toString();
+            final boolean data = name.endsWith(".yml") || name.endsWith(".yaml");
+            if (!data && !FRONT_MATTER_FILE.matcher(name).find()) {
+                continue;
+            }
+            final String content = Files.readString(file);
+            final String yaml = data ? content : FrontMatter.block(content);
+            final String converted = JekyllBooleans.rewrite(yaml);
+            if (!converted.equals(yaml)) {
+                Files.writeString(file, replaceFrontMatter(content, yaml, converted));
+            }
+        }
+    }
+
+    private static boolean isSiteSource(Path dir) {
+        final String name = dir.getFileName().toString();
+        return name.equals("content") || name.equals("data") || name.startsWith("_");
     }
 
     /**

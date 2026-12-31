@@ -86,6 +86,14 @@ class JekyllConfigConverterTest {
     }
 
     @Test
+    void testSiteConfigYamlReadsJekyllBooleanWords() throws IOException {
+        String siteConfigYaml = converter.createSiteConfigYaml("title: My Site\ncomments: yes\nanswer: \"no\"\n", null);
+
+        assertTrue(siteConfigYaml.contains("comments: true"), siteConfigYaml);
+        assertTrue(siteConfigYaml.contains("answer: \"no\""), siteConfigYaml);
+    }
+
+    @Test
     void testSiteConfigYamlWithNestedSearch() throws IOException {
         String configYaml = """
                 title: My Site

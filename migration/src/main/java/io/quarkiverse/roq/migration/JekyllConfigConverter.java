@@ -11,6 +11,7 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.stream.Stream;
 
+import io.quarkiverse.roq.migration.jekyll.JekyllBooleans;
 import io.quarkus.qute.Engine;
 import io.quarkus.qute.Template;
 import tools.jackson.databind.JsonNode;
@@ -125,7 +126,7 @@ public class JekyllConfigConverter {
      * @throws IOException if parsing fails
      */
     public String createSiteConfigYaml(String configYaml, String cnameContent) throws IOException {
-        return createSiteConfigYaml(Yaml.readTree(configYaml), cnameContent);
+        return createSiteConfigYaml(Yaml.readTree(JekyllBooleans.rewrite(configYaml)), cnameContent);
     }
 
     /**
@@ -187,7 +188,7 @@ public class JekyllConfigConverter {
         Files.createDirectories(configDir);
         Path propsFile = configDir.resolve(APPLICATION_PROPERTIES);
 
-        JsonNode config = Yaml.readTree(configYaml);
+        JsonNode config = Yaml.readTree(JekyllBooleans.rewrite(configYaml));
 
         // Derive project name early — needed for ConfigMapping prefix
         String projectName = deriveProjectName(projectDir, config);
@@ -612,7 +613,7 @@ public class JekyllConfigConverter {
         Path configDir = projectDir.resolve("config");
 
         for (Path overlay : overlays) {
-            JsonNode overlayConfig = Yaml.readTree(Files.readString(overlay));
+            JsonNode overlayConfig = Yaml.readTree(JekyllBooleans.rewrite(Files.readString(overlay)));
             String profile = deriveProfileName(overlay.getFileName().toString());
 
             // Build properties for all config values
