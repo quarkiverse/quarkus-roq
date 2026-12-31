@@ -1025,6 +1025,17 @@ editor.sync.auto-publish.interval-seconds=300
 editor.sync.commit-message.template=Update content via Roq Editor
 ----
 
+When publishing from the main branch, the dialog lets you push to it or open a pull request. A pull request goes through a content branch (`content/...`): the next publishes update it, and the editor returns to the main branch once it is merged and deleted on the remote. To always use one of the two:
+
+[source,properties]
+----
+# ask (default), pr or direct
+editor.sync.mode=pr
+
+# Amend the last commit of the pull request instead of adding new ones
+editor.sync.pr-flow.commit-strategy=amend
+----
+
 Push/pull use your existing SSH key. If it's passphrase-protected and no SSH agent is running, provide the passphrase via the `EDITOR_SYNC_SSH_PASSPHRASE` environment variable.
 
 [WARNING]

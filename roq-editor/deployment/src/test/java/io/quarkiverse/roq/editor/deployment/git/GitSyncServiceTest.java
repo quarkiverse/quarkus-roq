@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -24,8 +25,13 @@ import org.eclipse.jgit.transport.URIish;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import io.quarkiverse.roq.editor.runtime.devui.RoqEditorConfig;
+import io.quarkiverse.roq.editor.runtime.devui.RoqEditorConfig.SyncConfig.Mode;
+import io.quarkiverse.roq.editor.runtime.devui.RoqEditorConfig.SyncConfig.PrFlowConfig;
+import io.quarkiverse.roq.editor.runtime.devui.RoqEditorConfig.SyncConfig.PrFlowConfig.CommitStrategy;
 import io.quarkiverse.roq.editor.runtime.devui.git.GitStatusInfo;
 import io.quarkiverse.roq.editor.runtime.devui.git.GitSyncResult;
 import io.quarkiverse.roq.frontmatter.runtime.config.RoqSiteConfig;
@@ -650,6 +656,294 @@ class GitSyncServiceTest {
         assertThat(successCount.get()).isEqualTo(threadCount);
     }
 
+    @Test
+    void shouldCreateContentBranchAndPushOnPublishFromMainInPrMode() throws Exception {
+        String mainBranch = localRepository.getRepository().getBranch();
+        GitSyncServiceImpl prService = service(Mode.PR, CommitStrategy.NEW_COMMITS);
+
+        Files.writeString(localDirectory.resolve("content/draft.md"), "draft content");
+
+        GitSyncResult result = prService.publish("Add draft", null, null, "my-draft");
+
+        assertThat(result.success()).isTrue();
+        assertThat(result.targetBranch()).isEqualTo("content/my-draft");
+        assertThat(localRepository.getRepository().getBranch()).isEqualTo("content/my-draft");
+        assertThat(localRepository.getRepository().findRef("refs/remotes/origin/content/my-draft")).isNotNull();
+        assertThat(localRepository.getRepository().findRef("refs/heads/" + mainBranch)).isNotNull();
+    }
+
+    @Test
+    void shouldAutoGenerateBranchNameWhenOverrideMissing() throws Exception {
+        String mainBranch = localRepository.getRepository().getBranch();
+        GitSyncServiceImpl prService = service(Mode.PR, CommitStrategy.NEW_COMMITS);
+
+        Files.writeString(localDirectory.resolve("content/auto-named.md"), "content");
+
+        GitSyncResult result = prService.publish("Update", null, null, null);
+
+        assertThat(result.success()).isTrue();
+        assertThat(result.targetBranch()).startsWith("content/update-");
+    }
+
+    @Test
+    void shouldAddNewCommitWhenPublishingAgainOnContentBranch() throws Exception {
+        String mainBranch = localRepository.getRepository().getBranch();
+        GitSyncServiceImpl prService = service(Mode.PR, CommitStrategy.NEW_COMMITS);
+
+        Files.writeString(localDirectory.resolve("content/post.md"), "first");
+        prService.publish("First", null, null, "feature");
+
+        Files.writeString(localDirectory.resolve("content/post.md"), "second");
+        GitSyncResult result = prService.publish("Second", null, null, null);
+
+        assertThat(result.success()).isTrue();
+        assertThat(result.targetBranch()).isEqualTo("content/feature");
+        int commitsOnBranch = 0;
+        for (var ignored : localRepository.log().add(localRepository.getRepository().resolve("content/feature"))
+                .not(localRepository.getRepository().resolve(mainBranch)).call()) {
+            commitsOnBranch++;
+        }
+        assertThat(commitsOnBranch).isEqualTo(2);
+    }
+
+    @Test
+    void shouldAmendPreviousCommitWhenStrategyIsAmend() throws Exception {
+        String mainBranch = localRepository.getRepository().getBranch();
+        GitSyncServiceImpl prService = service(Mode.PR, CommitStrategy.AMEND);
+
+        Files.writeString(localDirectory.resolve("content/post.md"), "first");
+        prService.publish("First", null, null, "amend-test");
+
+        Files.writeString(localDirectory.resolve("content/post.md"), "second");
+        GitSyncResult result = prService.publish("Second", null, null, null);
+
+        assertThat(result.success()).isTrue();
+        int commitsOnBranch = 0;
+        for (var ignored : localRepository.log().add(localRepository.getRepository().resolve("content/amend-test"))
+                .not(localRepository.getRepository().resolve(mainBranch)).call()) {
+            commitsOnBranch++;
+        }
+        assertThat(commitsOnBranch).isEqualTo(1);
+    }
+
+    @Test
+    void shouldSwitchBackToMainAfterSquashMerge() throws Exception {
+        String mainBranch = localRepository.getRepository().getBranch();
+        GitSyncServiceImpl prService = service(Mode.PR, CommitStrategy.NEW_COMMITS);
+
+        Files.writeString(localDirectory.resolve("content/pr-1.md"), "wip");
+        prService.publish("Open PR", null, null, "merged");
+        Files.writeString(localDirectory.resolve("content/pr-1.md"), "done");
+        prService.publish("Update PR", null, null, null);
+
+        pushAsSomeoneElse(mainBranch, "content/pr-1.md", "done");
+        deleteRemoteBranch("content/merged");
+
+        Files.writeString(localDirectory.resolve("content/next.md"), "new cycle");
+        GitSyncResult result = prService.publish("Start next", null, null, "next-pr");
+
+        assertThat(result.success()).isTrue();
+        assertThat(result.targetBranch()).isEqualTo("content/next-pr");
+        assertThat(remoteLog("content/next-pr")).containsExactly("Start next", "Change content/pr-1.md", "Initial commit");
+    }
+
+    @Test
+    void shouldStayOnContentBranchDeletedWithoutMerge() throws Exception {
+        GitSyncServiceImpl prService = service(Mode.PR, CommitStrategy.NEW_COMMITS);
+        Files.writeString(localDirectory.resolve("content/pr-1.md"), "published");
+        prService.publish("Open PR", null, null, "closed");
+        deleteRemoteBranch("content/closed");
+
+        Files.writeString(localDirectory.resolve("content/next.md"), "pending");
+        GitSyncResult result = prService.publish("Next", null, null, null);
+
+        assertThat(result.success()).isFalse();
+        assertThat(result.message()).contains("content/closed", "not in");
+        assertThat(localRepository.getRepository().getBranch()).isEqualTo("content/closed");
+        assertThat(localDirectory.resolve("content/pr-1.md")).hasContent("published");
+        assertThat(localDirectory.resolve("content/next.md")).hasContent("pending");
+    }
+
+    @Test
+    void shouldPushContentBranchAgainWhenFirstPushFailed() throws Exception {
+        GitSyncServiceImpl prService = service(Mode.PR, CommitStrategy.NEW_COMMITS);
+        Files.writeString(localDirectory.resolve("content/draft.md"), "draft");
+
+        String url = setRemoteUrl(localDirectory.resolve("missing").toUri().toString());
+        assertThat(prService.publish("Add draft", null, null, "draft").success()).isFalse();
+        assertThat(prService.getStatus(true).ahead()).isEqualTo(1);
+        setRemoteUrl(url);
+
+        GitSyncResult result = prService.publish(null, null, null, null);
+
+        assertThat(result.success()).isTrue();
+        assertThat(localDirectory.resolve("content/draft.md")).hasContent("draft");
+        assertThat(remoteLog("content/draft")).containsExactly("Add draft", "Initial commit");
+    }
+
+    @Test
+    void shouldMergeCommitsOfSomeoneElseOnContentBranch() throws Exception {
+        // a Git configuration of the user that refuses merges must not block the editor
+        StoredConfig config = localRepository.getRepository().getConfig();
+        config.setString("pull", null, "ff", "only");
+        config.save();
+        GitSyncServiceImpl prService = service(Mode.PR, CommitStrategy.NEW_COMMITS);
+        Files.writeString(localDirectory.resolve("content/post.md"), "first");
+        prService.publish("First", null, null, "shared");
+        pushAsSomeoneElse("content/shared", "content/review.md", "review");
+
+        Files.writeString(localDirectory.resolve("content/post.md"), "second");
+        GitSyncResult result = prService.publish("Second", null, null, null);
+
+        assertThat(result.success()).as(result.message()).isTrue();
+        assertThat(remoteLog("content/shared")).contains("Second", "Change content/review.md", "First");
+        assertThat(localDirectory.resolve("content/review.md")).hasContent("review");
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = { true, false })
+    void shouldKeepCommitsOfSomeoneElseWhenAmending(boolean syncedBefore) throws Exception {
+        GitSyncServiceImpl prService = service(Mode.PR, CommitStrategy.AMEND);
+        Files.writeString(localDirectory.resolve("content/post.md"), "first");
+        prService.publish("First", null, null, "shared");
+        pushAsSomeoneElse("content/shared", "content/review.md", "review");
+        if (syncedBefore) {
+            assertThat(prService.sync().success()).isTrue();
+        } else {
+            // the status polling fetches the commit, a lease on the remote ref alone would not protect it
+            prService.getStatus(false);
+        }
+
+        Files.writeString(localDirectory.resolve("content/post.md"), "second");
+        GitSyncResult result = prService.publish("Second", null, null, null);
+
+        assertThat(result.success()).as(result.message()).isTrue();
+        assertThat(remoteLog("content/shared")).contains("Second", "Change content/review.md", "First");
+    }
+
+    @Test
+    void shouldPushAmendedCommitAgainWhenPushFailed() throws Exception {
+        GitSyncServiceImpl prService = service(Mode.PR, CommitStrategy.AMEND);
+        Files.writeString(localDirectory.resolve("content/post.md"), "first");
+        prService.publish("First", null, null, "retry");
+
+        Files.writeString(localDirectory.resolve("content/post.md"), "second");
+        String url = setRemoteUrl(localDirectory.resolve("missing").toUri().toString());
+        assertThat(prService.publish("Second", null, null, null).success()).isFalse();
+        setRemoteUrl(url);
+
+        assertThat(prService.publish(null, null, null, null).success()).isTrue();
+        assertThat(remoteLog("content/retry")).containsExactly("Second", "Initial commit");
+    }
+
+    @Test
+    void shouldPushContentBranchToTheRemoteTrackedByMain() throws Exception {
+        String mainBranch = localRepository.getRepository().getBranch();
+        StoredConfig config = localRepository.getRepository().getConfig();
+        config.setString("remote", "upstream", "url", config.getString("remote", "origin", "url"));
+        config.setString("remote", "upstream", "fetch", "+refs/heads/*:refs/remotes/upstream/*");
+        config.setString("branch", mainBranch, "remote", "upstream");
+        config.save();
+        setRemoteUrl(localDirectory.resolve("missing").toUri().toString());
+
+        Files.writeString(localDirectory.resolve("content/draft.md"), "draft");
+        GitSyncResult result = service(Mode.PR, CommitStrategy.NEW_COMMITS).publish("Add draft", null, null, "draft");
+
+        assertThat(result.success()).as(result.message()).isTrue();
+        assertThat(remoteLog("content/draft")).containsExactly("Add draft", "Initial commit");
+    }
+
+    @Test
+    void shouldFollowTheChoiceOfTheUserInAskMode() throws Exception {
+        String mainBranch = localRepository.getRepository().getBranch();
+        GitSyncServiceImpl askService = service(Mode.ASK, CommitStrategy.NEW_COMMITS);
+        assertThat(askService.getStatus(true).newBranchName()).startsWith("content/update-");
+
+        Files.writeString(localDirectory.resolve("content/direct.md"), "direct");
+        assertThat(askService.publish("Direct", null, null, null).success()).isTrue();
+        assertThat(remoteLog(mainBranch)).containsExactly("Direct", "Initial commit");
+
+        Files.writeString(localDirectory.resolve("content/pr.md"), "pr");
+        assertThat(askService.publish("Reviewed", null, Mode.PR, "pr").targetBranch()).isEqualTo("content/pr");
+        assertThat(askService.getStatus(true).newBranchName()).isNull();
+
+        Files.writeString(localDirectory.resolve("content/pr.md"), "pr again");
+        assertThat(askService.publish("Again", null, null, null).targetBranch()).isEqualTo("content/pr");
+        assertThat(remoteLog(mainBranch)).containsExactly("Direct", "Initial commit");
+    }
+
+    @Test
+    void shouldFallBackToDirectPushOnUnknownBranchInPrMode() throws Exception {
+        String mainBranch = localRepository.getRepository().getBranch();
+        GitSyncServiceImpl prService = service(Mode.PR, CommitStrategy.NEW_COMMITS);
+
+        localRepository.checkout().setCreateBranch(true).setName("feature-x").call();
+        Files.writeString(localDirectory.resolve("content/foo.md"), "x");
+
+        GitSyncResult result = prService.publish("Push to feature-x", null, null, null);
+
+        assertThat(result.success()).isTrue();
+        assertThat(localRepository.getRepository().getBranch()).isEqualTo("feature-x");
+    }
+
+    @Test
+    void shouldExtractGitHubPrCreationUrlFromPushMessages() {
+        String messages = "remote: \n"
+                + "remote: Create a pull request for 'content/draft' on GitHub by visiting:\n"
+                + "remote:   https://github.com/org/repo/pull/new/content/draft\n"
+                + "remote: \n";
+        assertThat(GitPrFlowPublisher.extractPrCreationUrl(messages))
+                .isEqualTo("https://github.com/org/repo/pull/new/content/draft");
+    }
+
+    @Test
+    void shouldReturnNullWhenPushMessagesContainNoPrUrl() {
+        assertThat(GitPrFlowPublisher.extractPrCreationUrl("remote: Everything up-to-date\n")).isNull();
+        assertThat(GitPrFlowPublisher.extractPrCreationUrl(null)).isNull();
+    }
+
+    private GitSyncServiceImpl service(Mode mode, CommitStrategy commitStrategy) throws IOException {
+        Optional<String> mainBranch = Optional.of(localRepository.getRepository().getBranch());
+        return new GitSyncServiceImpl(createEditorConfig(mode, commitStrategy, mainBranch), createSiteConfig(),
+                localDirectory.toFile());
+    }
+
+    private void pushAsSomeoneElse(String branch, String file, String content) throws Exception {
+        Path directory = Files.createTempDirectory("roq-someone-else-");
+        try (Git git = Git.cloneRepository().setURI(remoteDirectory.toUri().toString()).setDirectory(directory.toFile())
+                .setBranch(branch).call()) {
+            Files.writeString(directory.resolve(file), content);
+            git.add().addFilepattern(file).call();
+            git.commit().setAuthor("Someone Else", "else@test.com").setMessage("Change " + file).call();
+            git.push().call();
+        } finally {
+            cleanDirectory(directory);
+        }
+    }
+
+    private void deleteRemoteBranch(String branch) throws Exception {
+        try (Git git = Git.open(remoteDirectory.toFile())) {
+            git.branchDelete().setBranchNames(branch).setForce(true).call();
+        }
+    }
+
+    private String setRemoteUrl(String url) throws IOException {
+        StoredConfig config = localRepository.getRepository().getConfig();
+        String previous = config.getString("remote", "origin", "url");
+        config.setString("remote", "origin", "url", url);
+        config.save();
+        return previous;
+    }
+
+    private List<String> remoteLog(String branch) throws Exception {
+        try (Git git = Git.open(remoteDirectory.toFile())) {
+            List<String> messages = new ArrayList<>();
+            git.log().add(git.getRepository().resolve("refs/heads/" + branch)).call()
+                    .forEach(commit -> messages.add(commit.getShortMessage()));
+            return messages;
+        }
+    }
+
     private RoqSiteConfig createSiteConfig() {
         return new RoqSiteConfig() {
             @Override
@@ -776,6 +1070,10 @@ class GitSyncServiceTest {
     }
 
     private RoqEditorConfig createEditorConfig() {
+        return createEditorConfig(Mode.DIRECT, CommitStrategy.NEW_COMMITS, Optional.empty());
+    }
+
+    private RoqEditorConfig createEditorConfig(Mode mode, CommitStrategy commitStrategy, Optional<String> mainBranchName) {
         return new RoqEditorConfig() {
             @Override
             public Markup pageMarkup() {
@@ -813,6 +1111,31 @@ class GitSyncServiceTest {
                     @Override
                     public boolean enabled() {
                         return true;
+                    }
+
+                    @Override
+                    public Mode mode() {
+                        return mode;
+                    }
+
+                    @Override
+                    public PrFlowConfig prFlow() {
+                        return new PrFlowConfig() {
+                            @Override
+                            public String contentBranchPrefix() {
+                                return "content/";
+                            }
+
+                            @Override
+                            public CommitStrategy commitStrategy() {
+                                return commitStrategy;
+                            }
+
+                            @Override
+                            public Optional<String> mainBranch() {
+                                return mainBranchName;
+                            }
+                        };
                     }
 
                     @Override

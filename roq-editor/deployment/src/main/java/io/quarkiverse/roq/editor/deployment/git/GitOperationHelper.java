@@ -90,11 +90,14 @@ public class GitOperationHelper {
                         Collections.emptyList(), false);
             }
         } else if (state == RepositoryState.MERGING || hasStagedChanges(git)) {
-            String msg = (commitMessage == null || commitMessage.isBlank()) ? editorConfig.sync().commitMessage().template()
-                    : commitMessage;
-            git.commit().setMessage(msg).call();
+            git.commit().setMessage(resolveCommitMessage(commitMessage)).call();
         }
         return null;
+    }
+
+    public String resolveCommitMessage(String commitMessage) {
+        return commitMessage == null || commitMessage.isBlank() ? editorConfig.sync().commitMessage().template()
+                : commitMessage;
     }
 
     /**

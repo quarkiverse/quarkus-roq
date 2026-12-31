@@ -4,6 +4,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
+import io.quarkiverse.roq.editor.runtime.devui.RoqEditorConfig.SyncConfig.Mode;
 import io.quarkus.devui.spi.buildtime.BuildTimeActionBuildItem;
 
 /**
@@ -32,13 +33,17 @@ public class RoqEditorGitBuildActions {
         actions.actionBuilder().methodName("publishContent").function(parameters -> {
             String commitMessage = parseString(parameters.get("message"));
             List<String> filePaths = extractList(parameters.get("filePaths"));
-            return CompletableFuture.supplyAsync(() -> gitService.publish(commitMessage, filePaths));
+            Mode mode = parseMode(parameters.get("mode"));
+            String branchName = parseString(parameters.get("branchName"));
+            return CompletableFuture.supplyAsync(() -> gitService.publish(commitMessage, filePaths, mode, branchName));
         }).build();
 
         actions.actionBuilder().methodName("publishAndSync").function(parameters -> {
             String commitMessage = parseString(parameters.get("message"));
             List<String> filePaths = extractList(parameters.get("filePaths"));
-            return CompletableFuture.supplyAsync(() -> gitService.publishAndSync(commitMessage, filePaths));
+            Mode mode = parseMode(parameters.get("mode"));
+            String branchName = parseString(parameters.get("branchName"));
+            return CompletableFuture.supplyAsync(() -> gitService.publishAndSync(commitMessage, filePaths, mode, branchName));
         }).build();
 
         return actions;
@@ -49,6 +54,11 @@ public class RoqEditorGitBuildActions {
             return null;
         String str = String.valueOf(value);
         return (str.isEmpty() || "null".equals(str)) ? null : str;
+    }
+
+    private static Mode parseMode(Object value) {
+        String mode = parseString(value);
+        return mode == null ? null : Mode.valueOf(mode);
     }
 
     private static boolean parseBoolean(Object value) {
