@@ -212,5 +212,26 @@ endif::add-copy-button-to-env-var[]
 |int
 |`+++10+++`
 
+a|icon:lock[title=Fixed at build time] [[quarkus-roq-generator_quarkus-roq-generator-verbose]] [.property-path]##link:#quarkus-roq-generator_quarkus-roq-generator-verbose[`+++quarkus.roq.generator.verbose+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++quarkus.roq.generator.verbose+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+Log every generated file at INFO level. When disabled, individual files are only logged at DEBUG level. A summary is always logged at the end of the generation.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++QUARKUS_ROQ_GENERATOR_VERBOSE+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++QUARKUS_ROQ_GENERATOR_VERBOSE+++`
+endif::add-copy-button-to-env-var[]
+--
+|boolean
+|`+++true+++`
+
 |===
 
