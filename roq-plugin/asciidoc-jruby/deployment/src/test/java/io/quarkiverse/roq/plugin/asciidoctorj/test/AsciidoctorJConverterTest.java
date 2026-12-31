@@ -1,6 +1,7 @@
 package io.quarkiverse.roq.plugin.asciidoctorj.test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.File;
 import java.io.IOException;
@@ -10,6 +11,7 @@ import java.util.Map;
 
 import org.asciidoctor.Asciidoctor;
 import org.asciidoctor.Options;
+import org.asciidoctor.SafeMode;
 import org.asciidoctor.ast.Document;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -98,6 +100,65 @@ public class AsciidoctorJConverterTest {
 
         assertThat(result).contains("local-file-content");
         assertThat(result).contains("classpath-only snippet");
+    }
+
+    // A site packaged in a jar has "/" as site directory
+
+    @Test
+    void shouldResolveIncludesFromClasspathForPackagedSite() {
+        String result = converter.apply(
+                """
+                        include::../../test-includes/snippet.adoc[]
+
+                        include::{site-root}/test-includes/snippet.adoc[]
+                        """,
+                Map.of(), packagedSite());
+
+        assertThat(result.split("classpath-only snippet", -1)).hasSize(3);
+    }
+
+    @Test
+    void shouldNotReadHostFilesForPackagedSite(@TempDir Path tempDir) throws IOException {
+        Path hostFile = Files.writeString(tempDir.resolve("host.txt"), "host-file-content");
+        String fromRoot = toUnix(hostFile.getRoot().relativize(hostFile));
+
+        String result = converter.apply(
+                """
+                        include::%s[]
+
+                        include::../../%s[]
+                        """.formatted(toUnix(hostFile), fromRoot),
+                Map.of(), packagedSite());
+
+        assertThat(result).doesNotContain("host-file-content");
+    }
+
+    @Test
+    void shouldRejectIncludesAboveThePackagedSite() {
+        assertThatThrownBy(() -> converter.apply("include::../../../foo.adoc[]", Map.of(), packagedSite()))
+                .isInstanceOf(SecurityException.class)
+                .hasStackTraceContaining("Include path is outside the root dir");
+        assertThatThrownBy(() -> converter.apply("include::{site-root}/../foo.adoc[]", Map.of(), packagedSite()))
+                .isInstanceOf(SecurityException.class)
+                .hasStackTraceContaining("Include path is outside the root dir");
+    }
+
+    @Test
+    void shouldReadHostFilesForPackagedSiteInUnsafeMode(@TempDir Path tempDir) throws IOException {
+        Path hostFile = Files.writeString(tempDir.resolve("host.txt"), "host-file-content");
+        AsciidoctorJConverter unsafeConverter = new AsciidoctorJConverter(Map.of(), SafeMode.UNSAFE, BaseDir.PAGE);
+
+        String result = unsafeConverter.apply("include::%s[]".formatted(toUnix(hostFile)), Map.of(), packagedSite());
+
+        assertThat(result).contains("host-file-content");
+    }
+
+    private static RoqTemplateAttributes packagedSite() {
+        return new RoqTemplateAttributes("/", "/content/guides/page.adoc", null, null, null, null);
+    }
+
+    private static String toUnix(Path path) {
+        return path.toString().replace(File.separatorChar, '/');
     }
 
     @Test
