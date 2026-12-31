@@ -8,6 +8,7 @@ import java.util.concurrent.CompletableFuture;
 import org.eclipse.microprofile.config.Config;
 import org.eclipse.microprofile.config.ConfigProvider;
 
+import io.quarkiverse.roq.deployment.items.RoqProjectBuildItem;
 import io.quarkiverse.roq.editor.deployment.content.RoqEditorContentService;
 import io.quarkiverse.roq.editor.deployment.git.GitSyncService;
 import io.quarkiverse.roq.editor.deployment.git.GitSyncServiceImpl;
@@ -168,21 +169,17 @@ public class RoqEditorProcessor {
     BuildTimeActionBuildItem registerGitActions(RoqEditorConfig editorConfig,
             RoqSiteConfig siteConfig,
             LaunchModeBuildItem launchModeBuildItem,
-            CurateOutcomeBuildItem curateOutcomeBuildItem) {
+            RoqProjectBuildItem roqProject) {
 
         if (!editorConfig.sync().enabled() || launchModeBuildItem.getDevModeType().orElse(null) != DevModeType.LOCAL) {
             return null;
         }
 
-        Path projectRoot;
-        if (curateOutcomeBuildItem.getApplicationModel().getAppArtifact().getWorkspaceModule() != null) {
-            projectRoot = curateOutcomeBuildItem.getApplicationModel().getAppArtifact().getWorkspaceModule().getModuleDir()
-                    .toPath();
-        } else {
-            projectRoot = Path.of(".").toAbsolutePath();
+        if (roqProject.local() == null) {
+            return null;
         }
-
-        GitSyncService gitService = new GitSyncServiceImpl(editorConfig, siteConfig, projectRoot.toFile());
+        // the site directory, which is not the project root when quarkus.roq.dir is set
+        GitSyncService gitService = new GitSyncServiceImpl(editorConfig, siteConfig, roqProject.local().roqDir().toFile());
         return RoqEditorGitBuildActions.register(gitService);
     }
 }
