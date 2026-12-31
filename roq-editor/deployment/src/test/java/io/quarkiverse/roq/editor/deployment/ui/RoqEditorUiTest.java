@@ -20,8 +20,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.DisabledOnOs;
-import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -37,7 +35,6 @@ import io.quarkus.test.QuarkusDevModeTest;
 /**
  * Drives the editor in the Dev UI with a browser, on a site that is a Git clone of a local bare repository.
  */
-@DisabledOnOs(value = OS.WINDOWS, disabledReason = "Not verified on Windows yet")
 public class RoqEditorUiTest {
 
     private static final int PORT = 9391;
