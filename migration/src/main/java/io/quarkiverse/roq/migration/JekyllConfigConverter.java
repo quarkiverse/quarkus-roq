@@ -125,7 +125,7 @@ public class JekyllConfigConverter {
      * @throws IOException if parsing fails
      */
     public String createSiteConfigYaml(String configYaml, String cnameContent) throws IOException {
-        return createSiteConfigYaml(yamlMapper.readTree(configYaml), cnameContent);
+        return createSiteConfigYaml(Yaml.readTree(configYaml), cnameContent);
     }
 
     /**
@@ -187,7 +187,7 @@ public class JekyllConfigConverter {
         Files.createDirectories(configDir);
         Path propsFile = configDir.resolve(APPLICATION_PROPERTIES);
 
-        JsonNode config = yamlMapper.readTree(configYaml);
+        JsonNode config = Yaml.readTree(configYaml);
 
         // Derive project name early — needed for ConfigMapping prefix
         String projectName = deriveProjectName(projectDir, config);
@@ -612,7 +612,7 @@ public class JekyllConfigConverter {
         Path configDir = projectDir.resolve("config");
 
         for (Path overlay : overlays) {
-            JsonNode overlayConfig = yamlMapper.readTree(Files.readString(overlay));
+            JsonNode overlayConfig = Yaml.readTree(Files.readString(overlay));
             String profile = deriveProfileName(overlay.getFileName().toString());
 
             // Build properties for all config values

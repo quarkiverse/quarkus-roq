@@ -50,7 +50,7 @@ public final class FrontMatter {
         if (yaml.isBlank()) {
             return mapper.createObjectNode();
         }
-        JsonNode node = mapper.readTree(yaml);
+        JsonNode node = Yaml.readTree(yaml);
         return node instanceof ObjectNode object ? object : mapper.createObjectNode();
     }
 }

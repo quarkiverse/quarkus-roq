@@ -12,8 +12,8 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import io.quarkiverse.roq.migration.FrontMatter;
+import io.quarkiverse.roq.migration.Yaml;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.dataformat.yaml.YAMLMapper;
 
 /**
  * Converts Jekyll frontmatter in content files to Roq equivalents.
@@ -30,8 +30,6 @@ public class JekyllFrontMatterConverter {
 
     private static final Pattern EXCERPT_LINE = Pattern.compile("^excerpt:[ \\t]*(.*)\\n", Pattern.MULTILINE);
 
-    private final YAMLMapper yamlMapper = new YAMLMapper();
-
     /**
      * Run all frontmatter conversions on content files in a project directory.
      */
@@ -43,7 +41,7 @@ public class JekyllFrontMatterConverter {
 
         Path configFile = projectDir.resolve("_config.yml");
         JsonNode config = Files.exists(configFile)
-                ? yamlMapper.readTree(Files.readString(configFile))
+                ? Yaml.readTree(Files.readString(configFile))
                 : null;
 
         prefixIncludeTargets(contentDir);

@@ -789,8 +789,6 @@ class JekyllConfigConverterTest {
                 """;
         Properties props = converter.createApplicationProperties(
                 new tools.jackson.dataformat.yaml.YAMLMapper().readTree(configYaml));
-        assertEquals("true", props.getProperty("quarkus.asciidoc.attributes.icons"),
-                "Jekyll asciidoctor.attributes.icons should map to quarkus.asciidoc.attributes.icons");
         assertEquals("true", props.getProperty("quarkus.asciidoc.attributes.\"!icons\""),
                 "A blank Jekyll attribute is unset by jekyll-asciidoc, so it should map to the unset form");
         assertNull(props.getProperty("quarkus.asciidoc.attributes.icons"),
@@ -819,7 +817,7 @@ class JekyllConfigConverterTest {
                     page-layout: false
                 """;
         Properties props = converter.createApplicationProperties(
-                new com.fasterxml.jackson.dataformat.yaml.YAMLMapper().readTree(configYaml));
+                new tools.jackson.dataformat.yaml.YAMLMapper().readTree(configYaml));
         assertEquals("true", props.getProperty("quarkus.asciidoc.attributes.\"!icons\""),
                 "name! should unset the attribute, whatever its value");
         assertNull(props.getProperty("quarkus.asciidoc.attributes.\"!icons!\""),
