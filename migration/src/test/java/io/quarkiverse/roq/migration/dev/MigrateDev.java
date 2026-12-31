@@ -14,6 +14,7 @@ import io.quarkiverse.roq.migration.engine.SiteBuilder;
 import io.quarkiverse.roq.migration.engine.SiteMigrator;
 import io.quarkiverse.roq.migration.engine.SiteType;
 import io.quarkiverse.roq.migration.gatsby.GatsbyMigrator;
+import io.quarkiverse.roq.migration.hugo.HugoMigrator;
 
 /**
  * Runs a migration from a checkout of this repository, until {@code roq migrate} exists. Not shipped: it lives in the
@@ -82,6 +83,9 @@ public class MigrateDev {
         }
         if (type == SiteType.GATSBY) {
             return new GatsbyMigrator();
+        }
+        if (type == SiteType.HUGO) {
+            return new HugoMigrator();
         }
         throw new MigrationException("No migrator for " + (type == null ? "this site" : type.displayName()) + " yet");
     }
