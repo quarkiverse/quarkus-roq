@@ -73,7 +73,7 @@ social-linkedin: john-doe
 social-mastodon: https://mastodon.social/@username
 ```
 
-Available keys: `social-twitter`, `social-github`, `social-linkedin`, `social-linkedin-company`, `social-facebook`, `social-youtube`, `social-discord`, `social-email`, `social-bluesky`, `social-mastodon`, `social-slack`, `social-whatsapp`, `social-instagram`, `social-telegram`.
+Available keys: `social-twitter`, `social-github`, `social-linkedin`, `social-linkedin-company`, `social-facebook`, `social-youtube`, `social-discord`, `social-email`, `social-bluesky`, `social-mastodon`, `social-slack`, `social-whatsapp`, `social-instagram`, `social-telegram`, `social-gitlab`.
 
 > For Mastodon and Slack, you must provide the complete URL as these platforms don't have a standard prefix.
 
