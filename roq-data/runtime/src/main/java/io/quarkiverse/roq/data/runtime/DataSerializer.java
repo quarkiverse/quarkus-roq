@@ -3,20 +3,20 @@ package io.quarkiverse.roq.data.runtime;
 import java.util.List;
 import java.util.Objects;
 
-import com.fasterxml.jackson.databind.BeanDescription;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.JavaType;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.PropertyNamingStrategy;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.databind.cfg.JsonNodeFeature;
-import com.fasterxml.jackson.databind.introspect.BeanPropertyDefinition;
-import com.fasterxml.jackson.databind.json.JsonMapper;
-
 import io.quarkiverse.roq.RoqJacksonSettings;
 import io.quarkiverse.roq.data.runtime.annotations.DataMapping;
 import io.quarkiverse.roq.data.runtime.writer.DataTreeWriter;
 import io.quarkus.arc.ClientProxy;
+import tools.jackson.databind.BeanDescription;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.JavaType;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.PropertyNamingStrategy;
+import tools.jackson.databind.SerializationFeature;
+import tools.jackson.databind.cfg.JsonNodeFeature;
+import tools.jackson.databind.introspect.BeanPropertyDefinition;
+import tools.jackson.databind.introspect.ClassIntrospector;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Reverse mode of Roq data: writes a data object (typically a {@link DataMapping} bean) to YAML or JSON.
@@ -112,7 +112,10 @@ public class DataSerializer {
      * The list held by an ARRAY_FILE type, as Jackson sees it (record component, getter or public field).
      */
     private BeanPropertyDefinition findListProperty(Class<?> type) {
-        final BeanDescription description = mapper.getSerializationConfig().introspect(mapper.constructType(type));
+        final JavaType javaType = mapper.constructType(type);
+        final ClassIntrospector introspector = mapper.serializationConfig().classIntrospectorInstance();
+        final BeanDescription description = introspector.introspectForSerialization(javaType,
+                introspector.introspectClassAnnotations(javaType));
         final List<BeanPropertyDefinition> lists = description.findProperties().stream()
                 .filter(p -> p.getAccessor() != null && List.class.isAssignableFrom(p.getRawPrimaryType()))
                 .toList();

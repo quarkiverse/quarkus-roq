@@ -6,12 +6,11 @@ import java.time.LocalDate;
 
 import org.junit.jupiter.api.Test;
 
-import com.fasterxml.jackson.databind.PropertyNamingStrategies;
-import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
-
 import io.quarkiverse.roq.RoqJacksonSettings;
 import io.quarkiverse.roq.data.runtime.DataFormat;
 import io.quarkiverse.roq.data.runtime.DataSerializer;
+import tools.jackson.databind.PropertyNamingStrategies;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 
 /** The writer maps data with the same settings the data is read with. */
 class RoqJacksonSettingsTest {
@@ -32,6 +31,16 @@ class RoqJacksonSettingsTest {
         assertThat(new DataSerializer(settings).write(read, yaml, DataFormat.YAML)).isSameAs(yaml);
         assertThat(new DataSerializer(settings).write(new Release("3.20.7", read.releaseDate()), yaml, DataFormat.YAML))
                 .isEqualTo(yaml.replace("3.20.6", "3.20.7"));
+    }
+
+    record Counter(String name, int count, boolean active) {
+    }
+
+    @Test
+    void missingPrimitiveKeepsItsDefault() {
+        Counter read = RoqJacksonSettings.DEFAULTS.configure(YAMLMapper.builder()).build()
+                .readValue("name: visits\ncount:\n", Counter.class);
+        assertThat(read).isEqualTo(new Counter("visits", 0, false));
     }
 
     @Test

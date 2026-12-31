@@ -25,11 +25,11 @@ import org.yaml.snakeyaml.nodes.Tag;
 import org.yaml.snakeyaml.representer.Representer;
 import org.yaml.snakeyaml.resolver.Resolver;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * A YAML document which is updated through its SnakeYAML node tree: the merged data is applied on the parsed nodes,
@@ -125,7 +125,7 @@ final class YamlDocument {
             }
         }
         // merged keeps the original keys in their order, with the new keys in between
-        for (Iterator<Map.Entry<String, JsonNode>> it = merged.fields(); it.hasNext();) {
+        for (Iterator<Map.Entry<String, JsonNode>> it = merged.properties().iterator(); it.hasNext();) {
             final Map.Entry<String, JsonNode> entry = it.next();
             final NodeTuple tuple = existing.get(entry.getKey());
             result.add(tuple == null
@@ -176,7 +176,7 @@ final class YamlDocument {
                 && collection.getFlowStyle() == DumperOptions.FlowStyle.FLOW;
         if (value.isObject()) {
             final List<NodeTuple> tuples = new ArrayList<>();
-            for (Iterator<Map.Entry<String, JsonNode>> it = value.fields(); it.hasNext();) {
+            for (Iterator<Map.Entry<String, JsonNode>> it = value.properties().iterator(); it.hasNext();) {
                 final Map.Entry<String, JsonNode> entry = it.next();
                 tuples.add(new NodeTuple(keyNode(entry.getKey()),
                         create(entry.getValue(), templateValue(template, entry.getKey()))));

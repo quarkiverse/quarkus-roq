@@ -48,7 +48,7 @@ public class RoqFrontMatterRoqDataGeneratedPagesTest {
                 .body("html.body.h1", equalTo("Roq and roll"))
                 .body("html.body.h2", equalTo("SSG FTW"))
                 .body("html.body.p",
-                        equalTo("Of course you should do static site generation, but with qute and roq, not JSP's"));
+                        equalTo("Of course you should do static site generation, but with qute and roq, not JSP's\n"));
     }
 
     @Test

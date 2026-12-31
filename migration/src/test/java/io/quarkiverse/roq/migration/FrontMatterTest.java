@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 
-import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 
 class FrontMatterTest {
 
@@ -52,5 +52,14 @@ class FrontMatterTest {
     void shipsJekyllFiltersExtensionSourceAsAResource() {
         // Copied into migrated sites; must be available when the tool runs from a jar
         assertThat(getClass().getResource("/io/quarkus/tools/migration/JekyllFiltersExtension.java")).isNotNull();
+    }
+
+    @Test
+    void readsWithTheSameRulesAsRoq() {
+        var data = FrontMatter.read(mapper, "---\ndraft: True\nweight: +12\n1.10: kept\nlegacy: yes\n---\n");
+        assertThat(data.get("draft").isBoolean()).isTrue();
+        assertThat(data.get("weight").intValue()).isEqualTo(12);
+        assertThat(data.has("1.10")).isTrue();
+        assertThat(data.get("legacy").stringValue()).isEqualTo("yes");
     }
 }

@@ -51,7 +51,7 @@ class JekyllConfigConverterTest {
                 url: https://example.com
                 """;
         Properties props = converter.createApplicationProperties(
-                new com.fasterxml.jackson.dataformat.yaml.YAMLMapper().readTree(configYaml));
+                new tools.jackson.dataformat.yaml.YAMLMapper().readTree(configYaml));
         assertEquals("https://example.com", props.getProperty("site.url"),
                 "Jekyll url should map to site.url in application.properties");
     }
@@ -83,6 +83,14 @@ class JekyllConfigConverterTest {
         assertTrue(siteConfigYaml.contains("twitter_username: \"johndoe\""));
         assertFalse(siteConfigYaml.contains("tags:"),
                 "siteConfig should not contain tags (handled by tagging plugin): " + siteConfigYaml);
+    }
+
+    @Test
+    void testSiteConfigYamlReadsJekyllBooleanWords() throws IOException {
+        String siteConfigYaml = converter.createSiteConfigYaml("title: My Site\ncomments: yes\nanswer: \"no\"\n", null);
+
+        assertTrue(siteConfigYaml.contains("comments: true"), siteConfigYaml);
+        assertTrue(siteConfigYaml.contains("answer: \"no\""), siteConfigYaml);
     }
 
     @Test
@@ -745,7 +753,7 @@ class JekyllConfigConverterTest {
                     outfilesuffix: ''
                 """;
         Properties props = converter.createApplicationProperties(
-                new com.fasterxml.jackson.dataformat.yaml.YAMLMapper().readTree(configYaml));
+                new tools.jackson.dataformat.yaml.YAMLMapper().readTree(configYaml));
         assertEquals("font", props.getProperty("quarkus.asciidoc.attributes.icons"),
                 "Jekyll asciidoctor.attributes.icons should map to quarkus.asciidoc.attributes.icons");
         assertEquals("highlightjs", props.getProperty("quarkus.asciidoc.attributes.source-highlighter"),
@@ -766,7 +774,7 @@ class JekyllConfigConverterTest {
                 title: Test Site
                 """;
         Properties props = converter.createApplicationProperties(
-                new com.fasterxml.jackson.dataformat.yaml.YAMLMapper().readTree(configYaml));
+                new tools.jackson.dataformat.yaml.YAMLMapper().readTree(configYaml));
         assertNull(props.getProperty("quarkus.asciidoc.attributes.idseparator"),
                 "idseparator should only be set when asciidoctor config is present");
         assertNull(props.getProperty("quarkus.asciidoc.attributes.idprefix"),
@@ -788,7 +796,7 @@ class JekyllConfigConverterTest {
                     experimental: true
                 """;
         Properties props = converter.createApplicationProperties(
-                new com.fasterxml.jackson.dataformat.yaml.YAMLMapper().readTree(configYaml));
+                new tools.jackson.dataformat.yaml.YAMLMapper().readTree(configYaml));
         assertEquals("true", props.getProperty("quarkus.asciidoc.attributes.\"!icons\""),
                 "A blank Jekyll attribute is unset by jekyll-asciidoc, so it should map to the unset form");
         assertNull(props.getProperty("quarkus.asciidoc.attributes.icons"),
@@ -817,7 +825,7 @@ class JekyllConfigConverterTest {
                     page-layout: false
                 """;
         Properties props = converter.createApplicationProperties(
-                new com.fasterxml.jackson.dataformat.yaml.YAMLMapper().readTree(configYaml));
+                new tools.jackson.dataformat.yaml.YAMLMapper().readTree(configYaml));
         assertEquals("true", props.getProperty("quarkus.asciidoc.attributes.\"!icons\""),
                 "name! should unset the attribute, whatever its value");
         assertNull(props.getProperty("quarkus.asciidoc.attributes.\"!icons!\""),

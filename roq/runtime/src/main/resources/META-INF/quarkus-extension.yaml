@@ -24,5 +24,4 @@ metadata:
     languages:
     - "java"
     - "kotlin"
-    - "scala"
     artifact: "io.quarkiverse.roq:quarkus-roq-frontmatter:codestarts:jar:${project.version}"

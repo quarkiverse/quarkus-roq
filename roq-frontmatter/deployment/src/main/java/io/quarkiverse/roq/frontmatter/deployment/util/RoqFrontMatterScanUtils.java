@@ -39,7 +39,7 @@ import io.quarkiverse.tools.stringpaths.StringPaths;
 import io.quarkus.qute.ParserConfig;
 import io.quarkus.qute.deployment.TemplatePathBuildItem;
 import io.quarkus.qute.runtime.QuteConfig;
-import io.vertx.core.http.impl.MimeMapping;
+import io.vertx.core.http.MimeMapping;
 
 public final class RoqFrontMatterScanUtils {
 
@@ -138,7 +138,7 @@ public final class RoqFrontMatterScanUtils {
         if (extension == null) {
             return "";
         }
-        final String mimeTypeForExtension = MimeMapping.getMimeTypeForExtension(extension);
+        final String mimeTypeForExtension = MimeMapping.mimeTypeForExtension(extension);
         if (mimeTypeForExtension != null) {
             return "." + extension;
         }

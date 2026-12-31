@@ -11,12 +11,12 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.stream.Stream;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.dataformat.yaml.YAMLMapper;
-
+import io.quarkiverse.roq.migration.jekyll.JekyllBooleans;
 import io.quarkus.qute.Engine;
 import io.quarkus.qute.Template;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.dataformat.yaml.YAMLMapper;
 
 /**
  * Converts Jekyll _config.yml to Roq application.properties and data/siteConfig.yml.
@@ -126,7 +126,7 @@ public class JekyllConfigConverter {
      * @throws IOException if parsing fails
      */
     public String createSiteConfigYaml(String configYaml, String cnameContent) throws IOException {
-        return createSiteConfigYaml(yamlMapper.readTree(configYaml), cnameContent);
+        return createSiteConfigYaml(Yaml.readTree(JekyllBooleans.rewrite(configYaml)), cnameContent);
     }
 
     /**
@@ -152,7 +152,7 @@ public class JekyllConfigConverter {
         siteConfig.put("cname", cnameContent != null ? cnameContent.trim() : "");
 
         // Copy all config keys except those handled by application.properties or ConfigMappings
-        config.fieldNames().forEachRemaining(key -> {
+        config.propertyNames().forEach(key -> {
             if (KEYS_HANDLED_ELSEWHERE.contains(key)) {
                 return;
             }
@@ -188,7 +188,7 @@ public class JekyllConfigConverter {
         Files.createDirectories(configDir);
         Path propsFile = configDir.resolve(APPLICATION_PROPERTIES);
 
-        JsonNode config = yamlMapper.readTree(configYaml);
+        JsonNode config = Yaml.readTree(JekyllBooleans.rewrite(configYaml));
 
         // Derive project name early — needed for ConfigMapping prefix
         String projectName = deriveProjectName(projectDir, config);
@@ -263,7 +263,7 @@ public class JekyllConfigConverter {
             return;
         }
         Path contentDir = projectDir.resolve("content");
-        collections.fieldNames().forEachRemaining(name -> {
+        collections.propertyNames().forEach(name -> {
             if (DEFAULT_COLLECTION_NAME.equals(name)) {
                 return;
             }
@@ -425,7 +425,7 @@ public class JekyllConfigConverter {
         if (!attributes.isObject()) {
             return;
         }
-        attributes.fields().forEachRemaining(entry -> {
+        attributes.properties().forEach(entry -> {
             String key = entry.getKey();
             JsonNode node = entry.getValue();
             // Same rules as compile_attributes of jekyll-asciidoc: !name and name! unset the
@@ -475,7 +475,7 @@ public class JekyllConfigConverter {
         if (config != null && config.has(COLLECTIONS)) {
             JsonNode collections = config.get(COLLECTIONS);
             if (collections.isObject()) {
-                collections.fields().forEachRemaining(entry -> {
+                collections.properties().forEach(entry -> {
                     String name = entry.getKey();
                     if (DEFAULT_COLLECTION_NAME.equals(name)) {
                         return;
@@ -549,7 +549,7 @@ public class JekyllConfigConverter {
             return;
         }
         StringBuilder escaped = new StringBuilder();
-        collections.fieldNames().forEachRemaining(name -> {
+        collections.propertyNames().forEach(name -> {
             if (SKIP_ESCAPE_COLLECTIONS.contains(name)) {
                 return;
             }
@@ -613,7 +613,7 @@ public class JekyllConfigConverter {
         Path configDir = projectDir.resolve("config");
 
         for (Path overlay : overlays) {
-            JsonNode overlayConfig = yamlMapper.readTree(Files.readString(overlay));
+            JsonNode overlayConfig = Yaml.readTree(JekyllBooleans.rewrite(Files.readString(overlay)));
             String profile = deriveProfileName(overlay.getFileName().toString());
 
             // Build properties for all config values
@@ -645,14 +645,14 @@ public class JekyllConfigConverter {
             }
 
             // Track config sections that need ConfigMappings (merge with main config sections)
-            overlayConfig.fieldNames().forEachRemaining(key -> {
+            overlayConfig.propertyNames().forEach(key -> {
                 if (!"exclude".equals(key) && overlayConfig.get(key).isObject()) {
                     // Merge fields from both main and profile configs
                     JsonNode existing = configMappingsToGenerate.get(key);
                     if (existing != null && existing.isObject()) {
                         // Merge the two objects - profile config adds to base config
-                        ((com.fasterxml.jackson.databind.node.ObjectNode) existing)
-                                .setAll((com.fasterxml.jackson.databind.node.ObjectNode) overlayConfig.get(key));
+                        ((tools.jackson.databind.node.ObjectNode) existing)
+                                .setAll((tools.jackson.databind.node.ObjectNode) overlayConfig.get(key));
                     } else {
                         configMappingsToGenerate.put(key, overlayConfig.get(key));
                     }
@@ -673,7 +673,7 @@ public class JekyllConfigConverter {
         if (config == null) {
             return lines;
         }
-        config.fieldNames().forEachRemaining(key -> {
+        config.propertyNames().forEach(key -> {
             if ("exclude".equals(key)) {
                 return;
             }
@@ -681,7 +681,7 @@ public class JekyllConfigConverter {
             if (value.isObject()) {
                 // Object sections use the configMappingPrefix to avoid clashing
                 // with the Roq framework's site.* ConfigMapping
-                value.fields().forEachRemaining(field -> {
+                value.properties().forEach(field -> {
                     if (field.getValue().isValueNode()) {
                         // Keep kebab-case keys — SmallRye ConfigMapping expects them
                         lines.add(configMappingPrefix + "." + key + "." + field.getKey()
@@ -839,7 +839,7 @@ public class JekyllConfigConverter {
 
             // Prepare properties for the template
             List<Map<String, String>> properties = new java.util.ArrayList<>();
-            sectionConfig.fields().forEachRemaining(field -> {
+            sectionConfig.properties().forEach(field -> {
                 String propertyName = hyphenToCamelCase(field.getKey());
                 String javaType = inferJavaType(field.getValue());
                 properties.add(Map.of(

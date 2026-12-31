@@ -1,19 +1,17 @@
 package io.quarkiverse.roq.data.runtime.writer;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.util.function.Function;
 
 import org.yaml.snakeyaml.DumperOptions.LineBreak;
 
-import com.fasterxml.jackson.core.util.DefaultIndenter;
-import com.fasterxml.jackson.core.util.DefaultPrettyPrinter;
-import com.fasterxml.jackson.core.util.Separators;
-import com.fasterxml.jackson.databind.JavaType;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-
 import io.quarkiverse.roq.data.runtime.DataFormat;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.util.DefaultIndenter;
+import tools.jackson.core.util.DefaultPrettyPrinter;
+import tools.jackson.core.util.Separators;
+import tools.jackson.databind.JavaType;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Merges a data tree into the original content of a data file and writes the result.
@@ -56,8 +54,8 @@ public final class DataTreeWriter {
         }
         try {
             return mapper.readTree(content);
-        } catch (IOException e) {
-            throw new UncheckedIOException("Unable to parse the original JSON content", e);
+        } catch (JacksonException e) {
+            throw new IllegalArgumentException("Unable to parse the original JSON content", e);
         }
     }
 
@@ -65,15 +63,15 @@ public final class DataTreeWriter {
         final DefaultIndenter indenter = new DefaultIndenter("  ", LF);
         final DefaultPrettyPrinter printer = new DefaultPrettyPrinter()
                 .withSeparators(Separators.createDefaultInstance()
-                        .withObjectFieldValueSpacing(Separators.Spacing.AFTER)
+                        .withObjectNameValueSpacing(Separators.Spacing.AFTER)
                         .withObjectEmptySeparator("")
                         .withArrayEmptySeparator(""));
         printer.indentObjectsWith(indenter);
         printer.indentArraysWith(indenter);
         try {
-            return mapper.writer(printer).writeValueAsString(merged) + LF;
-        } catch (IOException e) {
-            throw new UncheckedIOException("Unable to write JSON content", e);
+            return mapper.writer().with(printer).writeValueAsString(merged) + LF;
+        } catch (JacksonException e) {
+            throw new IllegalStateException("Unable to write JSON content", e);
         }
     }
 }

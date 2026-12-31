@@ -84,7 +84,7 @@ public class AsciidocHeaderParser {
     public static JsonObject toPageData(Header header) {
         JsonObject pageData = new JsonObject();
         final Map<String, String> attributes = processAttributes(header.attributes());
-        pageData.put("attributes", JsonObject.mapFrom(attributes));
+        pageData.put("attributes", new JsonObject(new LinkedHashMap<>(attributes)));
         for (String key : attributes.keySet()) {
             if (key.startsWith("page-")) {
                 final String value = attributes.get(key);
