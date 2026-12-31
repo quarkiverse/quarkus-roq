@@ -427,7 +427,30 @@ public class JekyllConfigConverter {
         }
         attributes.fields().forEachRemaining(entry -> {
             String key = entry.getKey();
-            String value = entry.getValue().asText();
+            JsonNode node = entry.getValue();
+            // Same rules as compile_attributes of jekyll-asciidoc: !name and name! unset the
+            // attribute, -name only removes a default (e.g. idprefix), and a blank (null) or
+            // false value unsets the attribute, except that page-layout: false leaves it unset
+            // without locking it, so a page can still set it
+            if (key.startsWith("!") || key.endsWith("!")) {
+                String name = key.startsWith("!") ? key.substring(1) : key.substring(0, key.length() - 1);
+                unsetAsciidoctorAttribute(properties, name);
+                return;
+            }
+            if (key.startsWith("-")) {
+                properties.remove("quarkus.asciidoc.attributes." + key.substring(1));
+                return;
+            }
+            if ("page-layout".equals(key) && node.isBoolean() && !node.booleanValue()) {
+                properties.remove("quarkus.asciidoc.attributes." + key);
+                return;
+            }
+            if (node.isNull() || node.isBoolean() && !node.booleanValue()) {
+                // asText() would give "null" or "false", which set the attribute
+                unsetAsciidoctorAttribute(properties, key);
+                return;
+            }
+            String value = node.asText();
             if (!value.isEmpty()) {
                 properties.setProperty("quarkus.asciidoc.attributes." + key, value);
             } else if (looksLikeValueAttribute(key)) {
@@ -439,6 +462,11 @@ public class JekyllConfigConverter {
                 properties.setProperty("quarkus.asciidoc.attributes." + key, "true");
             }
         });
+    }
+
+    private static void unsetAsciidoctorAttribute(Properties properties, String name) {
+        properties.remove("quarkus.asciidoc.attributes." + name);
+        properties.setProperty("quarkus.asciidoc.attributes.\"!" + name + "\"", "true");
     }
 
     private void addCollectionProperties(JsonNode config, Properties properties) {

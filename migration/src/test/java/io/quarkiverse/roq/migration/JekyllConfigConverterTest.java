@@ -13,7 +13,6 @@ import java.nio.file.Path;
 import java.util.Properties;
 
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -774,9 +773,9 @@ class JekyllConfigConverterTest {
                 "idprefix should only be set when asciidoctor config is present");
     }
 
-    @Disabled("See https://github.com/quarkiverse/quarkus-roq/issues/1298")
+    // https://github.com/quarkiverse/quarkus-roq/issues/1298
     @Test
-    void testIconsAsciidoctorAttributesMappedToTrueQuarkusPropertiesFor() throws IOException {
+    void testBlankOrFalseAsciidoctorAttributesAreUnsetLikeJekyllAsciidoc() throws IOException {
         String configYaml = """
                 title: Test Site
                 asciidoctor:
@@ -784,11 +783,57 @@ class JekyllConfigConverterTest {
                   safe: unsafe
                   attributes:
                     icons:
+                    sectanchors: false
+                    idprefix:
+                    experimental: true
                 """;
         Properties props = converter.createApplicationProperties(
                 new com.fasterxml.jackson.dataformat.yaml.YAMLMapper().readTree(configYaml));
-        assertEquals("true", props.getProperty("quarkus.asciidoc.attributes.icons"),
-                "Jekyll asciidoctor.attributes.icons should map to quarkus.asciidoc.attributes.icons");
+        assertEquals("true", props.getProperty("quarkus.asciidoc.attributes.\"!icons\""),
+                "A blank Jekyll attribute is unset by jekyll-asciidoc, so it should map to the unset form");
+        assertNull(props.getProperty("quarkus.asciidoc.attributes.icons"),
+                "A blank Jekyll attribute should not be emitted as the string 'null'");
+        assertEquals("true", props.getProperty("quarkus.asciidoc.attributes.\"!sectanchors\""),
+                "A false Jekyll attribute is unset by jekyll-asciidoc, so it should map to the unset form");
+        assertNull(props.getProperty("quarkus.asciidoc.attributes.sectanchors"),
+                "A false Jekyll attribute should not be emitted as the string 'false'");
+        assertEquals("true", props.getProperty("quarkus.asciidoc.attributes.\"!idprefix\""),
+                "A blank idprefix should unset the attribute");
+        assertNull(props.getProperty("quarkus.asciidoc.attributes.idprefix"),
+                "A blank idprefix should replace the jekyll-asciidoc default instead of being set too");
+        assertEquals("true", props.getProperty("quarkus.asciidoc.attributes.experimental"),
+                "A true Jekyll attribute should still be emitted as 'true'");
+    }
+
+    @Test
+    void testMarkedAsciidoctorAttributeKeysFollowJekyllAsciidoc() throws IOException {
+        String configYaml = """
+                title: Test Site
+                asciidoctor:
+                  attributes:
+                    icons!:
+                    '!sectnums': ''
+                    -idprefix:
+                    page-layout: false
+                """;
+        Properties props = converter.createApplicationProperties(
+                new com.fasterxml.jackson.dataformat.yaml.YAMLMapper().readTree(configYaml));
+        assertEquals("true", props.getProperty("quarkus.asciidoc.attributes.\"!icons\""),
+                "name! should unset the attribute, whatever its value");
+        assertNull(props.getProperty("quarkus.asciidoc.attributes.\"!icons!\""),
+                "name! should not get a second unset marker");
+        assertEquals("true", props.getProperty("quarkus.asciidoc.attributes.\"!sectnums\""),
+                "!name should unset the attribute, whatever its value");
+        assertNull(props.getProperty("quarkus.asciidoc.attributes.\"!!sectnums\""),
+                "!name should not get a second unset marker");
+        assertNull(props.getProperty("quarkus.asciidoc.attributes.idprefix"),
+                "-name should remove the idprefix default");
+        assertNull(props.getProperty("quarkus.asciidoc.attributes.\"!idprefix\""),
+                "-name should only remove the default, not unset the attribute");
+        assertNull(props.getProperty("quarkus.asciidoc.attributes.page-layout"),
+                "page-layout: false should leave the attribute unset without writing the string 'false'");
+        assertNull(props.getProperty("quarkus.asciidoc.attributes.\"!page-layout\""),
+                "page-layout: false should not lock the attribute, so a page can still set it");
     }
 
     @Test

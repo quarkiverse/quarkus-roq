@@ -836,7 +836,10 @@ If you are migrating manually, consider adding them to `config/application.prope
 | Enables section anchor links (use `true` for any boolean AsciiDoc attribute since SmallRye Config does not support empty-string map values; Roq converts `true` to an empty string before passing to AsciidoctorJ)
 
 | `quarkus.asciidoc.attributes.idprefix=++<<empty>>++`
-| Sets an AsciiDoc attribute whose value must be the empty string. SmallRye Config cannot represent empty map values, so use the special value `++<<empty>>++`; Roq converts it to an empty string before passing to AsciidoctorJ. The migration tool also sets `idprefix` (empty) and `idseparator=-`, matching jekyll-asciidoc so section ids look like `my-section` rather than `_my_section` and existing anchor links keep working
+| Sets an AsciiDoc attribute whose value must be the empty string. SmallRye Config cannot represent empty map values, so use the special value `++<<empty>>++`; Roq converts it to an empty string before passing to AsciidoctorJ. The migration tool also sets `idprefix` (empty) and `idseparator=-` by default, matching jekyll-asciidoc so section ids look like `my-section` rather than `_my_section` and existing anchor links keep working
+
+| `quarkus.asciidoc.attributes."!icons"=true`
+| Unsets an AsciiDoc attribute. The migration tool writes this form for each attribute that jekyll-asciidoc unsets: a blank or `false` value in `_config.yml` (such as `icons:`), and a `!icons` or `icons!` key
 |===
 
 === LLM prompt for configuration
