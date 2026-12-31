@@ -1,5 +1,8 @@
 package io.quarkiverse.roq.frontmatter.deployment;
 
+import static io.quarkiverse.roq.frontmatter.deployment.util.RoqFrontMatterConstants.FILE_NAME_DATE_PATTERN;
+import static io.quarkiverse.roq.frontmatter.runtime.RoqFrontMatterKeys.TITLE;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -8,6 +11,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import jakarta.inject.Singleton;
 
@@ -74,6 +78,39 @@ class RoqFrontMatterStep5RecordProcessor {
                 .unremovable()
                 .supplier(sources)
                 .done());
+    }
+
+    @BuildStep
+    void titleUntitledPages(RoqSiteConfig config,
+            List<RoqFrontMatterPublishDocumentPageBuildItem> documents,
+            List<RoqFrontMatterPublishNormalPageBuildItem> pages,
+            BuildProducer<RoqFrontMatterExtraDataBuildItem> extraDataProducer) {
+        if (config.pageTitleFallback() != RoqSiteConfig.PageTitleFallback.PRETTY_FILE_NAME) {
+            return;
+        }
+        // Extra data is merged after the links are resolved, so the title does not change the slug
+        final Set<String> ids = new HashSet<>();
+        Stream.concat(documents.stream().map(RoqFrontMatterPublishDocumentPageBuildItem::source),
+                pages.stream().map(RoqFrontMatterPublishNormalPageBuildItem::source))
+                .filter(source -> ids.add(source.id()))
+                .forEach(source -> {
+                    final String title = prettyFileName(source);
+                    if (!title.isEmpty()) {
+                        extraDataProducer.produce(
+                                new RoqFrontMatterExtraDataBuildItem(source.id(), new JsonObject().put(TITLE, title)));
+                    }
+                });
+    }
+
+    /** "Some-Page.md" is "Some Page", "2026-10-14-my_page.md" is "My page", "my-post/index.md" is "My post". */
+    static String prettyFileName(PageSource source) {
+        String name = source.baseFileName();
+        if (source.isIndex()) {
+            final int lastSlash = source.path().lastIndexOf('/');
+            name = lastSlash < 0 ? "" : StringPaths.fileName(source.path().substring(0, lastSlash));
+        }
+        name = FILE_NAME_DATE_PATTERN.matcher(name).replaceFirst("").replaceAll("[-_\\s]+", " ").strip();
+        return name.isEmpty() ? name : Character.toUpperCase(name.charAt(0)) + name.substring(1);
     }
 
     @BuildStep

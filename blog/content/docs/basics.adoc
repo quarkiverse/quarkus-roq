@@ -112,6 +112,8 @@ __{=page.data.the-rope}!__ <3>
 
 NOTE: By default, pages use the `page` layout and documents in collections use the `post` layout (from the theme if <<install-theme, using one>>). You can override this with `layout:` in the FrontMatter.
 
+TIP: A page without a `title` is titled with the path of its source file. With `site.page-title-fallback=pretty-file-name`, it is titled after its file name instead (`Some-Page.md` becomes "Some Page", `2026-10-14-my-post.md` becomes "My post"). The links stay the same.
+
 [#template-extensions]
 === Template extensions
 

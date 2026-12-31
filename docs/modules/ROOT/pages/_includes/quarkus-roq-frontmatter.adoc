@@ -640,5 +640,26 @@ endif::add-copy-button-to-env-var[]
 |string
 |`+++/:path:ext+++`
 
+a|icon:lock[title=Fixed at build time] [[quarkus-roq-frontmatter_site-page-title-fallback]] [.property-path]##link:#quarkus-roq-frontmatter_site-page-title-fallback[`+++site.page-title-fallback+++`]##
+ifdef::add-copy-button-to-config-props[]
+config_property_copy_button:+++site.page-title-fallback+++[]
+endif::add-copy-button-to-config-props[]
+
+
+[.description]
+--
+The title of a page or document without a `title`. With `pretty-file-name`, `Some-Page.md` and `2026-10-14-some_page.md` are titled "Some Page" and "Some page", and an index file is titled after its directory. Links are not affected.
+
+
+ifdef::add-copy-button-to-env-var[]
+Environment variable: env_var_with_copy_button:+++SITE_PAGE_TITLE_FALLBACK+++[]
+endif::add-copy-button-to-env-var[]
+ifndef::add-copy-button-to-env-var[]
+Environment variable: `+++SITE_PAGE_TITLE_FALLBACK+++`
+endif::add-copy-button-to-env-var[]
+--
+a|`source-path`, `pretty-file-name`
+|`+++source-path+++`
+
 |===
 

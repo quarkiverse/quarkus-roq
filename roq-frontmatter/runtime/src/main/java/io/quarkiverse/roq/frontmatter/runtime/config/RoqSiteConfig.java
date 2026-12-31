@@ -263,6 +263,21 @@ public interface RoqSiteConfig {
     @WithDefault(DEFAULT_PAGE_LINK)
     String pageLink();
 
+    /**
+     * The title of a page or document without a {@code title}.
+     * With {@code pretty-file-name}, {@code Some-Page.md} and {@code 2026-10-14-some_page.md} are titled "Some Page" and
+     * "Some page", and an index file is titled after its directory. Links are not affected.
+     */
+    @WithDefault("source-path")
+    PageTitleFallback pageTitleFallback();
+
+    enum PageTitleFallback {
+        /** The path of the source file, e.g. {@code posts/2026-10-14-some-page.md} */
+        SOURCE_PATH,
+        /** The file name without date, extension and separators, e.g. {@code Some page} */
+        PRETTY_FILE_NAME
+    }
+
     interface CollectionConfig {
         /**
          * If this collection is enabled
