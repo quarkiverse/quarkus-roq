@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.concurrent.locks.ReentrantLock;
 
 import org.eclipse.jgit.api.Git;
+import org.eclipse.jgit.api.MergeCommand.FastForwardMode;
 import org.eclipse.jgit.api.PullResult;
 import org.eclipse.jgit.api.Status;
 import org.eclipse.jgit.api.TransportCommand;
@@ -26,6 +27,7 @@ import org.eclipse.jgit.transport.RemoteRefUpdate;
 import org.jboss.logging.Logger;
 
 import io.quarkiverse.roq.editor.runtime.devui.RoqEditorConfig;
+import io.quarkiverse.roq.editor.runtime.devui.RoqEditorConfig.SyncConfig.Mode;
 import io.quarkiverse.roq.editor.runtime.devui.git.GitStatusInfo;
 import io.quarkiverse.roq.editor.runtime.devui.git.GitSyncResult;
 import io.quarkiverse.roq.frontmatter.runtime.config.RoqSiteConfig;
@@ -46,8 +48,10 @@ public class GitSyncServiceImpl implements GitSyncService {
     private static final String MSG_NO_GIT_REPO = "no-git-repo";
 
     private final File rootDirectory;
+    private final RoqEditorConfig editorConfig;
     private final GitContentFilter contentFilter;
     private final GitOperationHelper operationHelper;
+    private final GitPrFlowPublisher prFlowPublisher;
     private final ReentrantLock lock = new ReentrantLock();
     private volatile Boolean cachedIsSsh;
     private volatile boolean lastAuthFailed;
@@ -63,9 +67,12 @@ public class GitSyncServiceImpl implements GitSyncService {
      */
     public GitSyncServiceImpl(RoqEditorConfig editorConfig, RoqSiteConfig siteConfig, File rootDirectory) {
         this.rootDirectory = rootDirectory;
+        this.editorConfig = editorConfig;
         this.contentFilter = new GitContentFilter(siteConfig, rootDirectory);
         this.operationHelper = new GitOperationHelper(editorConfig, contentFilter);
         this.configuredPassphrase = editorConfig.sync().sshPassphrase().filter(p -> !p.isEmpty()).orElse(null);
+        this.prFlowPublisher = new GitPrFlowPublisher(editorConfig, operationHelper, credentialHelper,
+                configuredPassphrase, this::doSync, this::doDirectPublish);
     }
 
     /**
@@ -114,7 +121,8 @@ public class GitSyncServiceImpl implements GitSyncService {
 
                 return new GitStatusInfo(isUpToDate, hasUnpublished, behindCount > 0, currentBranch,
                         aheadCount, behindCount, contentChanges, needsAuth, hasConflicts, repoState.name(),
-                        conflictFiles, isSsh);
+                        conflictFiles, isSsh,
+                        editorConfig.sync().mode() == Mode.DIRECT ? null : prFlowPublisher.suggestBranchName(repository));
             }
         } catch (Exception e) {
             return handleStatusFailure(e);
@@ -137,10 +145,11 @@ public class GitSyncServiceImpl implements GitSyncService {
             return new int[] { trackingStatus.getAheadCount(), trackingStatus.getBehindCount() };
         }
 
-        String remote = resolveTrackingRemote(repository, branchName);
+        String remote = GitTransportHelper.resolveTrackingRemote(repository, branchName);
         Ref remoteRef = repository.findRef("refs/remotes/" + remote + "/" + branchName);
         if (remoteRef == null) {
-            return new int[] { 0, 0 };
+            int ahead = editorConfig.sync().mode() == Mode.DIRECT ? 0 : prFlowPublisher.countNeverPushedCommits(repository);
+            return new int[] { ahead, 0 };
         }
 
         ObjectId localHead = repository.resolve(branchName);
@@ -242,7 +251,8 @@ public class GitSyncServiceImpl implements GitSyncService {
         }
 
         Iterable<PushResult> results = configureTransport(
-                git.push().setRemote(resolveTrackingRemote(repository, repository.getBranch())), repository).call();
+                git.push().setRemote(GitTransportHelper.resolveTrackingRemote(repository, repository.getBranch())), repository)
+                .call();
 
         for (PushResult pushResult : results) {
             for (RemoteRefUpdate update : pushResult.getRemoteUpdates()) {
@@ -260,14 +270,11 @@ public class GitSyncServiceImpl implements GitSyncService {
     }
 
     /**
-     * Publishes changes by staging, committing, and pushing to the remote repository.
-     *
-     * @param commitMessage the commit message
-     * @param filePaths the file paths to publish
-     * @return the result of the publish operation
+     * Publishes the changes with the direct flow or the PR flow, see {@link #usePrFlow}.
      */
     @Override
-    public GitSyncResult publish(String commitMessage, List<String> filePaths) {
+    public GitSyncResult publish(String commitMessage, List<String> filePaths, Mode requestedMode,
+            String branchNameOverride) {
         lock.lock();
         try (Repository repository = openRepository()) {
             if (repository == null) {
@@ -275,33 +282,10 @@ public class GitSyncServiceImpl implements GitSyncService {
             }
 
             try (Git git = new Git(repository)) {
-                operationHelper.stageChanges(git, repository, filePaths);
-
-                GitSyncResult stateResult = operationHelper.finalizeState(git, repository, commitMessage);
-                if (stateResult != null) {
-                    return stateResult;
+                if (usePrFlow(repository, requestedMode)) {
+                    return prFlowPublisher.publish(git, repository, commitMessage, filePaths, branchNameOverride);
                 }
-
-                tryFetch(git, GitTransportHelper.isSsh(repository));
-
-                BranchTrackingStatus trackingStatus = BranchTrackingStatus.of(repository, repository.getBranch());
-                if (trackingStatus != null && trackingStatus.getBehindCount() > 0
-                        && repository.getRepositoryState() == RepositoryState.SAFE) {
-                    LOG.debug(MSG_AUTO_MERGE_DURING_PUBLISH);
-                    GitSyncResult syncResult = doSync(git, repository);
-                    if (!syncResult.success()) {
-                        return syncResult;
-                    }
-                }
-
-                RepositoryState state = repository.getRepositoryState();
-                if (state != RepositoryState.SAFE) {
-                    return new GitSyncResult(true,
-                            "Partial resolution successful (State: " + state + "). Continue resolving/publishing.", false,
-                            Collections.emptyList(), false);
-                }
-
-                return doPush(git, repository);
+                return doDirectPublish(git, repository, commitMessage, filePaths);
             }
         } catch (Exception e) {
             return handlePublishFailure(e);
@@ -311,18 +295,58 @@ public class GitSyncServiceImpl implements GitSyncService {
     }
 
     /**
-     * Publishes changes and then synchronizes with the remote repository.
-     *
-     * @param commitMessage the commit message
-     * @param filePaths the file paths to publish
-     * @return the result of the publish and sync operation
+     * The configured mode wins. When it leaves the choice to the user and no choice was made (auto-publish), a content
+     * branch continues its pull request and any other branch is pushed directly.
      */
+    private boolean usePrFlow(Repository repository, Mode requestedMode) throws IOException {
+        Mode mode = editorConfig.sync().mode() == Mode.ASK ? requestedMode : editorConfig.sync().mode();
+        if (mode == null || mode == Mode.ASK) {
+            return prFlowPublisher.isContentBranch(repository);
+        }
+        return mode == Mode.PR;
+    }
+
     @Override
-    public GitSyncResult publishAndSync(String commitMessage, List<String> filePaths) {
-        GitSyncResult publishResult = publish(commitMessage, filePaths);
+    public GitSyncResult publishAndSync(String commitMessage, List<String> filePaths, Mode requestedMode,
+            String branchNameOverride) {
+        GitSyncResult publishResult = publish(commitMessage, filePaths, requestedMode, branchNameOverride);
         if (!publishResult.success())
             return publishResult;
         return sync();
+    }
+
+    /**
+     * Stages, commits, merges the remote commits when behind, then pushes to the current branch.
+     */
+    private GitSyncResult doDirectPublish(Git git, Repository repository, String commitMessage, List<String> filePaths)
+            throws Exception {
+        operationHelper.stageChanges(git, repository, filePaths);
+
+        GitSyncResult stateResult = operationHelper.finalizeState(git, repository, commitMessage);
+        if (stateResult != null) {
+            return stateResult;
+        }
+
+        tryFetch(git, GitTransportHelper.isSsh(repository));
+
+        BranchTrackingStatus trackingStatus = BranchTrackingStatus.of(repository, repository.getBranch());
+        if (trackingStatus != null && trackingStatus.getBehindCount() > 0
+                && repository.getRepositoryState() == RepositoryState.SAFE) {
+            LOG.debug(MSG_AUTO_MERGE_DURING_PUBLISH);
+            GitSyncResult syncResult = doSync(git, repository);
+            if (!syncResult.success()) {
+                return syncResult;
+            }
+        }
+
+        RepositoryState state = repository.getRepositoryState();
+        if (state != RepositoryState.SAFE) {
+            return new GitSyncResult(true,
+                    "Partial resolution successful (State: " + state + "). Continue resolving/publishing.", false,
+                    Collections.emptyList(), false);
+        }
+
+        return doPush(git, repository);
     }
 
     /**
@@ -385,6 +409,8 @@ public class GitSyncServiceImpl implements GitSyncService {
 
     /**
      * Performs a git pull and handles the result or potential authentication errors.
+     * Merging is always allowed: with {@code pull.ff=only} in the Git configuration of the user, a diverged branch could
+     * not be synchronized from the editor at all.
      *
      * @param git the Git instance
      * @param repository the JGit repository
@@ -393,8 +419,9 @@ public class GitSyncServiceImpl implements GitSyncService {
     private GitSyncResult performPull(Git git, Repository repository) {
         try {
             PullResult pullResult = configureTransport(
-                    git.pull().setRemote(resolveTrackingRemote(repository, repository.getBranch()))
-                            .setRemoteBranchName(repository.getBranch()),
+                    git.pull().setRemote(GitTransportHelper.resolveTrackingRemote(repository, repository.getBranch()))
+                            .setRemoteBranchName(repository.getBranch())
+                            .setFastForward(FastForwardMode.FF),
                     repository).call();
 
             if (!pullResult.isSuccessful()) {
@@ -450,14 +477,9 @@ public class GitSyncServiceImpl implements GitSyncService {
      * @throws Exception if an error occurs during fetch
      */
     private void performFetch(Git git) throws Exception {
-        String remote = resolveTrackingRemote(git.getRepository(), git.getRepository().getBranch());
+        String remote = GitTransportHelper.resolveTrackingRemote(git.getRepository(), git.getRepository().getBranch());
         LOG.debugf("Performing Git fetch from %s...", remote);
         configureTransport(git.fetch().setRemote(remote), git.getRepository()).call();
-    }
-
-    private String resolveTrackingRemote(Repository repository, String branchName) {
-        String remote = repository.getConfig().getString("branch", branchName, "remote");
-        return remote == null || remote.isBlank() ? "origin" : remote;
     }
 
     private <C extends TransportCommand<C, ?>> C configureTransport(C cmd, Repository repository) {

@@ -107,6 +107,69 @@ public interface RoqEditorConfig {
         boolean enabled();
 
         /**
+         * Where Publish sends the changes.
+         * <p>
+         * {@code ASK}: the publish dialog offers to push to the current branch (default choice) or to open a pull
+         * request. Auto-publish, which cannot ask, pushes to the current branch.
+         * <p>
+         * {@code PR}: always go through a pull request. Publish from {@code main} creates a content branch, pushes it
+         * and surfaces a PR-creation link. The next publishes update that branch until it is merged and deleted on the
+         * remote, at which point the editor returns to {@code main}.
+         * <p>
+         * {@code DIRECT}: always push to the current branch.
+         */
+        @JsonProperty("mode")
+        @WithDefault("ASK")
+        Mode mode();
+
+        enum Mode {
+            ASK,
+            PR,
+            DIRECT
+        }
+
+        /**
+         * Options of the pull request flow. Not used when {@link #mode()} is {@code DIRECT}.
+         */
+        @JsonProperty("prFlow")
+        PrFlowConfig prFlow();
+
+        interface PrFlowConfig {
+
+            /**
+             * Prefix used for auto-generated content branches. A branch is considered a
+             * "content branch" when its name starts with this prefix.
+             */
+            @JsonProperty("contentBranchPrefix")
+            @WithDefault("content/")
+            String contentBranchPrefix();
+
+            /**
+             * Strategy for subsequent publishes on the same content branch.
+             * <p>
+             * {@code NEW_COMMITS}: each Publish adds a new commit. No force-push, history preserved.
+             * <p>
+             * {@code AMEND}: each Publish amends the previous commit, which requires a force-push (with-lease) on the
+             * content branch. Commits pushed by someone else are merged, never amended or overwritten.
+             */
+            @JsonProperty("commitStrategy")
+            @WithDefault("NEW_COMMITS")
+            CommitStrategy commitStrategy();
+
+            enum CommitStrategy {
+                NEW_COMMITS,
+                AMEND
+            }
+
+            /**
+             * Explicit name of the main/default branch. When empty, it is detected from
+             * {@code refs/remotes/origin/HEAD} and falls back to {@code main}.
+             */
+            @JsonIgnore
+            Optional<String> mainBranch();
+        }
+
+        /**
          * Optional SSH passphrase used as a fallback when no SSH agent is available to unlock a
          * passphrase-protected key for remote operations.
          * <p>

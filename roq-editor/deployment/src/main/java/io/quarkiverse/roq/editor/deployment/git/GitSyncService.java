@@ -2,6 +2,7 @@ package io.quarkiverse.roq.editor.deployment.git;
 
 import java.util.List;
 
+import io.quarkiverse.roq.editor.runtime.devui.RoqEditorConfig.SyncConfig.Mode;
 import io.quarkiverse.roq.editor.runtime.devui.git.GitStatusInfo;
 import io.quarkiverse.roq.editor.runtime.devui.git.GitSyncResult;
 
@@ -43,7 +44,17 @@ public interface GitSyncService {
      * @param filePaths (optional) list of files to publish
      * @return the result of the publish operation
      */
-    GitSyncResult publish(String message, List<String> filePaths);
+    default GitSyncResult publish(String message, List<String> filePaths) {
+        return publish(message, filePaths, null, null);
+    }
+
+    /**
+     * Publishes local changes to the current branch or through a pull request.
+     *
+     * @param requestedMode the choice of the user, only used when {@code editor.sync.mode} is {@link Mode#ASK}
+     * @param branchNameOverride name of the content branch when the publish starts a pull request, generated when null
+     */
+    GitSyncResult publish(String message, List<String> filePaths, Mode requestedMode, String branchNameOverride);
 
     /**
      * Publishes local changes and then performs a full synchronization.
@@ -52,5 +63,12 @@ public interface GitSyncService {
      * @param filePaths (optional) list of files to publish
      * @return the combined result of publish and sync operations
      */
-    GitSyncResult publishAndSync(String message, List<String> filePaths);
+    default GitSyncResult publishAndSync(String message, List<String> filePaths) {
+        return publishAndSync(message, filePaths, null, null);
+    }
+
+    /**
+     * Same as {@link #publish(String, List, Mode, String)}, followed by a full synchronization.
+     */
+    GitSyncResult publishAndSync(String message, List<String> filePaths, Mode requestedMode, String branchNameOverride);
 }

@@ -52,6 +52,14 @@ public class GitTransportHelper {
     }
 
     /**
+     * Returns the remote that the branch tracks, {@code origin} when it tracks none.
+     */
+    public static String resolveTrackingRemote(Repository repository, String branchName) {
+        String remote = repository.getConfig().getString("branch", branchName, "remote");
+        return remote == null || remote.isBlank() ? "origin" : remote;
+    }
+
+    /**
      * Recursively checks if an exception or its causes indicate an authentication failure.
      *
      * @param throwable the caught exception

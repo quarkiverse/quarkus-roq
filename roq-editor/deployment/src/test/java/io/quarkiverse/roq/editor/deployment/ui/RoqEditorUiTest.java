@@ -119,13 +119,7 @@ public class RoqEditorUiTest {
     void savesAnEditedPostAndPublishesIt() throws Exception {
         String edited = "---\ntitle: First Post Edited\nlayout: post\n---\n\n<p>Edited in the editor</p>\n";
 
-        card("First Post").click();
-        page.locator(".cm-content").click();
-        page.keyboard().press("ControlOrMeta+A");
-        page.keyboard().insertText(edited);
-        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Save").setExact(true)).click();
-
-        assertThat(page.getByText("New content to publish")).isVisible();
+        edit("First Post", edited);
         assertEquals(edited, Files.readString(site.resolve(FIRST_POST)));
 
         page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Publish").setExact(true)).click();
@@ -139,6 +133,28 @@ public class RoqEditorUiTest {
             RevCommit head = git.log().setMaxCount(1).call().iterator().next();
             assertEquals("Edit the first post", head.getFullMessage().strip());
             assertEquals(edited, read(git.getRepository(), head, SITE_DIR + "/" + FIRST_POST));
+        }
+    }
+
+    @Test
+    void publishesThroughAPullRequest() throws Exception {
+        String edited = "---\ntitle: First Post Reviewed\nlayout: post\n---\n\n<p>To review</p>\n";
+        edit("First Post", edited);
+
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Publish").setExact(true)).click();
+        assertThat(page.locator("#prompt-branch input")).not().isVisible();
+        page.locator("#prompt-pull-request").getByRole(AriaRole.CHECKBOX).check();
+        page.locator("#prompt-branch input").fill("content/first-post");
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("OK").setExact(true)).click();
+
+        assertThat(page.getByText("Pushed to content/first-post")).isVisible();
+        assertThat(page.getByText("Git is synced")).isVisible();
+        assertThat(page.locator(".branch-name")).hasText("content/first-post");
+        try (Git git = Git.open(remote.toFile())) {
+            Repository repository = git.getRepository();
+            RevCommit pushed = repository.parseCommit(repository.resolve("refs/heads/content/first-post"));
+            assertEquals(edited, read(repository, pushed, SITE_DIR + "/" + FIRST_POST));
+            assertEquals(repository.resolve("refs/heads/main"), pushed.getParent(0).getId());
         }
     }
 
@@ -163,6 +179,15 @@ public class RoqEditorUiTest {
         // this site has no live reload (it comes with the Web Bundler), the next page load applies the change
         page.reload();
         assertThat(card("Second Post From Remote")).isVisible();
+    }
+
+    private void edit(String title, String content) {
+        card(title).click();
+        page.locator(".cm-content").click();
+        page.keyboard().press("ControlOrMeta+A");
+        page.keyboard().insertText(content);
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Save").setExact(true)).click();
+        assertThat(page.getByText("New content to publish")).isVisible();
     }
 
     private Locator card(String title) {

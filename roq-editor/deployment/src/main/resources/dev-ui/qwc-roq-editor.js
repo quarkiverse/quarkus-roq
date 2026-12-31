@@ -126,7 +126,7 @@ export class QwcRoqEditor extends LitElement {
                     (status) => { this._syncStatus = status; },
                     config.sync,
                     {
-                        onNotification: (msg, type) => showNotification(msg, type),
+                        onNotification: (msg, type, duration) => showNotification(msg, type, duration),
                         onConflict: (files) => showConflictDialog(files),
                         onBusy: (isBusy) => { this._syncing = isBusy; }
                     }
@@ -853,19 +853,69 @@ export class QwcRoqEditor extends LitElement {
 
         const needsCommit = selectedFiles.length > 0 || freshStatus?.repositoryState === 'MERGING';
         let message = null;
+        let target = {};
         if (needsCommit) {
-            message = await showPrompt('Commit message', config.sync?.commitMessage?.template || 'Update content via Roq Editor');
+            const values = await this._askPublishOptions(freshStatus?.newBranchName);
+            message = values?.message;
             if (!message) return;
+            target = values.target;
         }
 
         this._publishing = true;
         try {
-            await this._syncManager.manualPublish(message, selectedFiles);
+            await this._syncManager.manualPublish(message, selectedFiles, target);
         } catch (error) {
             showNotification('Publish failed: ' + error.message, 'error');
         } finally {
             this._publishing = false;
         }
+    }
+
+    /**
+     * Asks for the commit message, and for the pull request when the publish can start one.
+     * @param {string|null} newBranchName - Branch name suggested by the server, null when no pull request can be started
+     */
+    async _askPublishOptions(newBranchName) {
+        const defaultMessage = config.sync?.commitMessage?.template || 'Update content via Roq Editor';
+        if (!newBranchName) {
+            return { message: await showPrompt('Commit message', defaultMessage), target: {} };
+        }
+        const forced = config.sync?.mode === 'PR';
+        const defaults = { message: defaultMessage, pullRequest: forced, branchName: newBranchName };
+        const { message, pullRequest, branchName } = await showPrompt('Publish', defaults,
+            (ctx) => this._renderPublishForm(ctx, forced));
+        return { message, target: pullRequest ? { mode: 'PR', branchName } : { mode: 'DIRECT' } };
+    }
+
+    _renderPublishForm(ctx, forced) {
+        const values = ctx.values;
+        return html`
+          <vaadin-text-field
+            id="prompt-input"
+            label="Commit message"
+            autofocus
+            .value=${values.message ?? ''}
+            @value-changed=${(e) => ctx.update('message', e.detail.value)}
+          >
+          </vaadin-text-field>
+          ${forced ? '' : html`
+            <vaadin-checkbox
+              id="prompt-pull-request"
+              label="Open a pull request instead of pushing to ${this._syncStatus?.branch}"
+              .checked=${values.pullRequest}
+              @checked-changed=${(e) => ctx.update('pullRequest', e.detail.value)}>
+            </vaadin-checkbox>
+          `}
+          ${values.pullRequest ? html`
+            <vaadin-text-field
+              id="prompt-branch"
+              label="Branch name"
+              .value=${values.branchName ?? ''}
+              @value-changed=${(e) => ctx.update('branchName', e.detail.value)}
+            >
+            </vaadin-text-field>
+          ` : ''}
+        `;
     }
 
 }
