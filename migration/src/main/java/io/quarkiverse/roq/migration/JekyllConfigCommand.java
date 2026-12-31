@@ -1,6 +1,6 @@
 ///usr/bin/env jbang "$0" "$@" ; exit $?
 //DEPS info.picocli:picocli:4.7.5
-//DEPS tools.jackson.dataformat:jackson-dataformat-yaml:2.18.2
+//DEPS tools.jackson.dataformat:jackson-dataformat-yaml:3.1.9
 
 package io.quarkiverse.roq.migration;
 

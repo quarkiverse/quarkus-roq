@@ -33,6 +33,16 @@ class RoqJacksonSettingsTest {
                 .isEqualTo(yaml.replace("3.20.6", "3.20.7"));
     }
 
+    record Counter(String name, int count, boolean active) {
+    }
+
+    @Test
+    void missingPrimitiveKeepsItsDefault() {
+        Counter read = RoqJacksonSettings.DEFAULTS.configure(YAMLMapper.builder()).build()
+                .readValue("name: visits\ncount:\n", Counter.class);
+        assertThat(read).isEqualTo(new Counter("visits", 0, false));
+    }
+
     @Test
     void settingsCanBeRecorded() {
         // a record of strings and booleans, which the bytecode recorder handles; the strategy is rebuilt from its name

@@ -34,6 +34,8 @@ public record RoqJacksonSettings(boolean failOnUnknownProperties, boolean failOn
         builder.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, failOnUnknownProperties)
                 .configure(SerializationFeature.FAIL_ON_EMPTY_BEANS, failOnEmptyBeans)
                 .configure(MapperFeature.ACCEPT_CASE_INSENSITIVE_ENUMS, acceptCaseInsensitiveEnums)
+                // as with Jackson 2, a missing primitive keeps its default value
+                .disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
                 .disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS);
         PropertyNamingStrategy strategy = namingStrategy();
         if (strategy != null) {
