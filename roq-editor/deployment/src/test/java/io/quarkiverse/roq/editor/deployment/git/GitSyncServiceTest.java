@@ -767,6 +767,11 @@ class GitSyncServiceTest {
             public String pageLink() {
                 return "/:path:ext";
             }
+
+            @Override
+            public PageTitleFallback pageTitleFallback() {
+                return PageTitleFallback.SOURCE_PATH;
+            }
         };
     }
 
