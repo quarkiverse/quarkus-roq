@@ -4,6 +4,7 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Optional;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 
 /**
  * Static site generators the migration tool can recognise. Recognising a type does not mean it can be
@@ -22,7 +23,7 @@ public enum SiteType {
             && (s.isDirectory("_layouts") || s.contains("Gemfile", "jekyll"))),
     MIDDLEMAN("middleman", "Middleman", s -> s.contains("Gemfile", "middleman")),
     HUGO("hugo", "Hugo", s -> s.anyFile("hugo.toml", "hugo.yaml", "hugo.yml", "hugo.json", ".hugo_build.lock")
-            || s.isDirectory("archetypes")),
+            || s.isDirectory("archetypes") || hasHugoConfig(s)),
     ZOLA("zola", "Zola", s -> s.contains("config.toml", "base_url") || s.contains("zola.toml", "base_url")),
     ELEVENTY("eleventy", "Eleventy", s -> s.npmDependency("@11ty/eleventy")
             || s.anyFile(".eleventy.js", ".eleventy.cjs", "eleventy.config.js", "eleventy.config.cjs",
@@ -56,6 +57,16 @@ public enum SiteType {
         this.id = id;
         this.displayName = displayName;
         this.rule = rule;
+    }
+
+    /**
+     * Hugo also reads {@code config/_default/hugo.toml} and, in any of its formats, {@code config.toml}: that file is
+     * Hugo's only if it sets the {@code baseURL}, which Zola calls {@code base_url}.
+     */
+    private static boolean hasHugoConfig(SourceSite s) {
+        return Stream.of("toml", "yaml", "yml", "json").anyMatch(extension -> s.anyFile(
+                "config/_default/hugo." + extension, "config/_default/config." + extension)
+                || s.contains("config." + extension, "baseURL") || s.contains("config." + extension, "baseurl"));
     }
 
     public String id() {

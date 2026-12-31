@@ -98,6 +98,20 @@ class SiteTypeTest {
     }
 
     @Test
+    void aHugoSiteCanKeepItsConfigurationInAConfigDirectory() throws IOException {
+        create(Map.of("config/_default/hugo.toml", "baseURL = 'https://example.org/'", "content/", ""));
+
+        assertThat(SiteType.detect(dir)).contains(SiteType.HUGO);
+    }
+
+    @Test
+    void aHugoSiteCanCallItsConfigurationFileConfig() throws IOException {
+        create(Map.of("config.toml", "baseURL = 'https://example.org/'", "content/", ""));
+
+        assertThat(SiteType.detect(dir)).contains(SiteType.HUGO);
+    }
+
+    @Test
     void emptyDirectoryIsNotRecognised() {
         assertThat(SiteType.detect(dir)).isEmpty();
     }
