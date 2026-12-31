@@ -24,21 +24,23 @@ released-version: 2.3.0
 - **GitLab** social link in the default theme
 - **`roq migrate`**: Gatsby sites get Roq's SEO tags and better JSX and image handling, Jekyll `yes/no/on/off` values are rewritten as booleans
 - **Generation logs**: generated files are logged at debug, with a summary at the end
-- **Native mode** fixed for large sites
+- **Native mode**: startup failures introduced in 2.2.x are fixed (recorded pages and data, hybrid plugin cache)
 - Ignored pages are skipped before their layout is looked up
 
-Welcome to our new contributors @Aeriss99, @mkallfass and @pablomxnl!
+Welcome to our new contributors @Aeriss99 and @mkallfass!
 
 ## Migration guide
 
 | Applies to | Before | After | Action |
 |---|---|---|---|
 | Everyone | Quarkus 3.x | Quarkus 4.0.1+ | Run `roq update` |
-| Java code using Jackson | `com.fasterxml.jackson.databind` | `tools.jackson.databind` | Update imports |
+| Java code using Jackson | `com.fasterxml.jackson.core`, `.databind` and `.dataformat` | `tools.jackson.core`, `.databind` and `.dataformat`. Annotations stay in `com.fasterxml.jackson.annotation` | Update imports, including a custom `quarkus.roq.jackson.property-naming-strategy` class |
 | Custom front matter and data | `yes`, `no`, `on`, `off` are booleans | They are text. Roq's own keys (`draft`, ...) still accept them | Write `true` / `false`, or use `{page.data.myFlag.asBoolean}` |
 | Custom front matter and data | `014` is octal (12) | `014` is 14 | Check numbers with a leading zero |
 | Custom front matter and data | `1_000` and `0b101` are numbers | They are text | Write plain numbers |
 | Custom front matter and data | Tags such as `!!timestamp` accepted | They fail the build | Remove them |
 | Templates reading `article:published_time` | Previous date format | ISO 8601 | Good to know |
+| Extension developers | `RoqJacksonBuildItem` exposes Jackson 2 mappers | Jackson 3 mappers | Update imports |
+| Extension developers | `LargeRecordBuildItem` takes the classes to register, `RoqFrontMatterOutputBuildItem.pageIdsByPathResource()` | No classes to register, `recordedPageIdsByPath()` (a `RuntimeValue`), and `LargeRecords.deserialize` is called at static init | Update recorders |
 
 See the [GitHub Release](https://github.com/quarkiverse/quarkus-roq/releases/tag/2.3.0) for the full changelog.
