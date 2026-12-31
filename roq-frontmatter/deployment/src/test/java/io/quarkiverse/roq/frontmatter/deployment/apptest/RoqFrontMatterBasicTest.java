@@ -165,6 +165,8 @@ public class RoqFrontMatterBasicTest {
     public void testRssFull() {
         String body = RestAssured.when().get("/rss-full.xml").then().statusCode(200).log().ifValidationFails()
                 .extract().body().asString();
+        assertTrue(body.contains("<atom:link href=\"/rss-full.xml\" rel=\"self\""));
+        assertTrue(body.contains("<description><![CDATA[So me post"));
         assertTrue(body.contains("New post with html"), "Should contain full rendered content");
         assertTrue(body.contains("This is a new post."), "Should contain post paragraph");
         assertTrue(body.contains("Keep reading"), "Should contain keep reading link");
