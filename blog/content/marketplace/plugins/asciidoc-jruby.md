@@ -41,6 +41,8 @@ include::{site-root}/public/examples/script.sh[]
 Roq reads the document header for the page data without `{site-root}`, so an include in the header that sets page attributes, such as `:description:`, must use a path relative to the page.
 |}
 
+An include outside the site directory is refused. When the site is packaged in the app (in `src/main/resources`) or comes from a dependency, includes are only resolved from the classpath, never from the filesystem of the host. Set `quarkus.asciidoc.safe-mode=UNSAFE` to lift these restrictions.
+
 ### Headers
 
 AsciiDoc headers are parsed by Roq and used as page data:

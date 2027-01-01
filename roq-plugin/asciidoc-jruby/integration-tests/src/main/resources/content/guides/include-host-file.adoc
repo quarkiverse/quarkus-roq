@@ -1,0 +1,7 @@
+= Include a file of the host
+
+The page is rendered.
+
+include::/etc/hosts[]
+
+include::../../etc/hosts[]

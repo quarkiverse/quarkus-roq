@@ -13,7 +13,7 @@
     <name>Quarkus Roq - Plugin - Asciidoc JRuby - Integration Tests</name>
 
     <properties>
-        <skipITs>true</skipITs>
+        <skipITs>false</skipITs>
     </properties>
 
     <dependencies>

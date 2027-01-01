@@ -60,13 +60,24 @@ public class AsciidocJInclude extends IncludeProcessor {
         final Path includeDir = readerDir.equals(baseDir) ? pageDir : pageDir.resolve(readerDir);
         Path targetPath = resolveTargetPath(includeDir, target);
 
-        if (safeLevel >= SafeMode.SAFE.getLevel()) {
-            if (!targetPath.startsWith(rootDir.normalize())) {
-                throw new SecurityException("Include path is outside the root dir ('%s'): '%s'".formatted(rootDir, targetPath));
+        final boolean safe = safeLevel >= SafeMode.SAFE.getLevel();
+        // The root dir of a site read from a jar is the root of that jar. As a filesystem path it contains every
+        // file of the host, so it can't be the boundary: those includes are only looked up on the classpath.
+        final boolean classpathOnly = safe && isFileSystemRoot(rootDir);
+        final String resourcePath;
+        if (classpathOnly) {
+            Path sitePath = resolveSitePath(includeDir, target);
+            if (sitePath.startsWith("..")) {
+                throw outsideRootDir(rootDir, sitePath);
             }
+            resourcePath = StringPaths.toUnixPath(sitePath.toString());
+        } else {
+            if (safe && !targetPath.startsWith(rootDir.normalize())) {
+                throw outsideRootDir(rootDir, targetPath);
+            }
+            resourcePath = resolveResourcePath(targetPath, rootDir);
         }
 
-        String resourcePath = resolveResourcePath(targetPath, rootDir);
         try (InputStream resource = Thread.currentThread().getContextClassLoader().getResourceAsStream(resourcePath)) {
             if (resource != null) {
                 pushInclude(reader, new String(resource.readAllBytes(), charset), target, targetPath, attributes);
@@ -77,7 +88,7 @@ public class AsciidocJInclude extends IncludeProcessor {
             return;
         }
 
-        if (!Files.isRegularFile(targetPath)) {
+        if (classpathOnly || !Files.isRegularFile(targetPath)) {
             log(new LogRecord(Severity.ERROR, "Include file not found '" + target + "'"));
             return;
         }
@@ -133,6 +144,23 @@ public class AsciidocJInclude extends IncludeProcessor {
     public static Path resolveTargetPath(Path includeDir, String target) {
         Path p = Path.of(target);
         return (p.isAbsolute() ? p : includeDir.resolve(target)).normalize();
+    }
+
+    private static SecurityException outsideRootDir(Path rootDir, Path path) {
+        return new SecurityException("Include path is outside the root dir ('%s'): '%s'".formatted(rootDir, path));
+    }
+
+    static boolean isFileSystemRoot(Path path) {
+        return path.getRoot() != null && path.getNameCount() == 0;
+    }
+
+    /**
+     * Resolves the target relative to the root of the site, when that root is a filesystem root. A target above the
+     * site keeps its leading {@code ..}, which normalizing or relativizing the absolute path would drop.
+     */
+    static Path resolveSitePath(Path includeDir, String target) {
+        Path path = includeDir.resolve(target);
+        return path.getNameCount() == 0 ? Path.of("") : path.subpath(0, path.getNameCount()).normalize();
     }
 
     public static String resolveResourcePath(Path targetPath, Path rootDir) {
