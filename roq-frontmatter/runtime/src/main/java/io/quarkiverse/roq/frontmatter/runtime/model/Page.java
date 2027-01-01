@@ -1,5 +1,6 @@
 package io.quarkiverse.roq.frontmatter.runtime.model;
 
+import static io.quarkiverse.roq.frontmatter.runtime.RoqFrontMatterKeys.CANONICAL;
 import static io.quarkiverse.roq.frontmatter.runtime.RoqFrontMatterKeys.DESCRIPTION;
 import static io.quarkiverse.roq.frontmatter.runtime.RoqFrontMatterKeys.NO_INDEX_ALL;
 import static io.quarkiverse.roq.frontmatter.runtime.RoqFrontMatterKeys.TITLE;
@@ -8,6 +9,7 @@ import static io.quarkiverse.roq.frontmatter.runtime.model.RoqUrl.isAbsolute;
 import static io.quarkiverse.roq.frontmatter.runtime.utils.Pages.getImgFromData;
 import static io.quarkiverse.roq.frontmatter.runtime.utils.Pages.normaliseName;
 import static io.quarkiverse.roq.frontmatter.runtime.utils.Pages.resolveFile;
+import static io.quarkiverse.tools.stringpaths.StringPaths.removeTrailingSlash;
 import static io.quarkiverse.tools.stringpaths.StringPaths.toUnixPath;
 
 import java.io.IOException;
@@ -331,6 +333,27 @@ public class Page {
      */
     public RoqUrl url() {
         return url;
+    }
+
+    /**
+     * The canonical url of this page (`canonical` from FM data), or {@link #url()} when not set.
+     * A full url (e.g. https://example.org/original-post) is kept as-is, any other value is a path resolved from the
+     * site root, with or without a leading slash.
+     */
+    public RoqUrl canonicalUrl() {
+        final String canonical = data().getString(CANONICAL);
+        if (canonical == null || canonical.isBlank()) {
+            return url();
+        }
+        return RoqUrl.fromRoot(url().root(), canonical);
+    }
+
+    /**
+     * Whether this page is its own canonical, i.e. its canonical url is not pointing to another url.
+     * A trailing slash difference is ignored.
+     */
+    public boolean isCanonical() {
+        return removeTrailingSlash(canonicalUrl().absolute()).equals(removeTrailingSlash(url().absolute()));
     }
 
     /**

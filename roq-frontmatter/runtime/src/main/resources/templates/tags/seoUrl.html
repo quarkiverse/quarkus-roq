@@ -1,6 +1,8 @@
 {#if url}
+  {#let canonicalUrl=canonical.or(url)}
   <!-- SEO URL -->
-  <link rel="canonical" href="{url.absolute}" />
-  <meta property="og:url" content="{url.absolute}" />
-  <meta name="twitter:url" content="{url.absolute}">
+  <link rel="canonical" href="{canonicalUrl.absolute}" />
+  <meta property="og:url" content="{canonicalUrl.absolute}" />
+  <meta name="twitter:url" content="{canonicalUrl.absolute}">
+  {/let}
 {/if}

@@ -14,7 +14,8 @@ import io.restassured.RestAssured;
  * Site: {@code sitemap-site} (resource)
  * <p>
  * Features tested: the {@code no-index-all} front matter key excludes a page from sitemap.xml, and the
- * {@code sitemap} key wins over it in both directions.
+ * {@code sitemap} key wins over it in both directions. A {@code canonical} pointing to another url also excludes the
+ * page, unless {@code sitemap: true} is set.
  */
 @DisplayName("Roq Plugin Sitemap - no-index-all")
 public class RoqPluginSitemapNoIndexAllTest {
@@ -45,5 +46,20 @@ public class RoqPluginSitemapNoIndexAllTest {
     public void testSitemapFalseStillExcludes() {
         RestAssured.when().get("/sitemap.xml").then().statusCode(200).log().ifValidationFails()
                 .body(not(containsString("<loc>/sitemap-false/</loc>")));
+    }
+
+    @Test
+    @DisplayName("canonical pointing to another url excludes the page, sitemap: true wins over it")
+    public void testCanonicalElsewhereExcludesFromSitemap() {
+        RestAssured.when().get("/sitemap.xml").then().statusCode(200).log().ifValidationFails()
+                .body(not(containsString("<loc>/canonical-elsewhere/</loc>")))
+                .body(containsString("<loc>/canonical-elsewhere-sitemap/</loc>"));
+    }
+
+    @Test
+    @DisplayName("canonical naming the page itself without its trailing slash keeps the page")
+    public void testSelfCanonicalKeepsPage() {
+        RestAssured.when().get("/sitemap.xml").then().statusCode(200).log().ifValidationFails()
+                .body(containsString("<loc>/canonical-self/</loc>"));
     }
 }

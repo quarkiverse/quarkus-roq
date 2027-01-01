@@ -222,6 +222,19 @@ public interface RoqFrontMatterKeys {
      */
     String SEO_ALTERNATES = "seoAlternates";
 
+    /**
+     * Canonical URL of the page, for content republished from elsewhere — e.g.
+     * {@code canonical: https://example.org/original-post} (default: the page url). The seo tag uses it for
+     * {@code rel="canonical"}, {@code og:url} and {@code twitter:url}, and the sitemap skips pages whose canonical
+     * points to another URL. A full URL is kept as-is; any other value is a path from the site root ({@code other-page}
+     * and {@code /other-page} are the same).
+     * <br>
+     * ▸ Scope: page / document
+     * <br>
+     * ▸ Access: {@code page.canonicalUrl()} · {@code page.isCanonical()}
+     */
+    String CANONICAL = "canonical";
+
     // ── Indexation ──────────────────────────────────────────────────────
 
     /**

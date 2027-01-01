@@ -28,7 +28,7 @@ public class RoqPluginSitemapTemplateExtension {
     }
 
     public static boolean sitemap(Page page) {
-        return RoqFrontMatterKeys.readBoolean(page.data(), SITEMAP, !page.noIndexAll());
+        return RoqFrontMatterKeys.readBoolean(page.data(), SITEMAP, !page.noIndexAll() && page.isCanonical());
     }
 
     /**

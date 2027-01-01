@@ -70,6 +70,9 @@ include is left out of its own listing, but still appears in `sitemap.xml` so se
 `no-index-all: true` keeps a page out of both sitemaps and of every other index at once (llms.txt, search, and it
 defaults the `robots` meta tag to `noindex`). Set `sitemap: true` on the same page to list it in the sitemaps anyway.
 
+A page whose `canonical` points to another URL (republished content) is left out too, since sitemaps should only list
+canonical URLs. `sitemap: true` wins over it as well.
+
 ## Last modified date
 
 Each `<lastmod>` uses the `last-modified-at` FM data when set, otherwise it is computed depending on

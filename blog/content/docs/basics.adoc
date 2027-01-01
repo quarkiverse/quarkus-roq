@@ -582,6 +582,20 @@ The `<meta name="robots">` tag is rendered when the `robots` key is set on the p
 
 The `{#seo page site /}` tag renders the page's `seoAlternates` data, a list of entries with an `href` and an optional `type`, as `<link rel="alternate">` tags. The link:/plugin/markdown-twin/[Markdown Twin plugin] fills it with the page's Markdown twin. A list set in a page's FrontMatter keeps its entries, and the plugin adds the twin's entry after them. Set `seoAlternates` to `false` to render none.
 
+==== Canonical URL (per page)
+
+When a page republishes content that lives elsewhere (a cross-post, or a guest post copied with permission), set `canonical` in its FrontMatter so search engines credit the original. The `{#seo page site /}` tag then uses it instead of the page URL for `<link rel="canonical">`, `og:url` and `twitter:url`. The link:/plugin/sitemap/[sitemap] also leaves the page out; set `sitemap: true` to list it anyway. A full URL is kept as-is; any other value is a path from the site root, so `other-page` and `/other-page` point to the same URL. A canonical that names the page's own URL, with or without the trailing slash, keeps the page in the sitemap.
+
+[source,yaml]
+----
+---
+title: "Effective CLAUDE.md"
+canonical: https://example.org/2026/11/effective-claudemd.html
+---
+----
+
+Templates can read it with `page.canonicalUrl` (the page URL when `canonical` is not set) and `page.isCanonical` (`false` when it points to another URL), for example to show an "Originally published at" note.
+
 [[no-index-all]]
 ==== Excluding a page from all indexes (per page)
 

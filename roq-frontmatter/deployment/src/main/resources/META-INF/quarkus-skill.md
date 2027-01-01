@@ -72,6 +72,7 @@ Key fields:
 - **robots** — Value rendered as `<meta name="robots">` in the HTML head by the built-in `{#seo page site /}` tag (e.g. `noindex`, `nofollow`, `noindex, nofollow`). Use it to keep drafts, internal docs, or staging pages out of search engine indexes. The meta tag is only emitted when the key is set on the page, or as `noindex` when `no-index-all` is `true`
 - **no-index-all** — `true` to keep the page out of every index at once: sitemap, llms.txt, search index and future indexation plugins. It also defaults `robots` to `noindex`. A plugin key on the same page (`sitemap: true`, `llmstxt: true`, `search: true`) wins over it
 - **seoAlternates** — Alternate versions of the page, rendered as `<link rel="alternate">` by the built-in `{#seo page site /}` tag: a list of entries with an `href` and an optional `type`. The markdown-twin plugin fills it with the page's Markdown twin; a list set on the page keeps its entries and gets the plugin's entry after them, and `false` renders none
+- **canonical** — Canonical URL for republished content (full URL, or a path from the site root with or without a leading `/`). The built-in `{#seo page site /}` tag uses it for `rel="canonical"`, `og:url` and `twitter:url`, and the sitemap skips the page unless it sets `sitemap: true`. Read it with `page.canonicalUrl` (falls back to `page.url`) and `page.isCanonical`
 - **draft** — `true` to mark as draft (hidden unless `site.draft=true`)
 - **paginate** — Enable pagination. Shorthand: `paginate: posts`. Full config: `collection`, `size`, `link`
 - **redirect_from** / **aliases** — Old URLs that redirect to this page (requires aliases plugin)
@@ -423,7 +424,7 @@ Add to root layout `<head>`:
 {#ga4 /}
 ```
 
-- `{#seo page site /}` — generates `<title>`, `<meta>` author/description, Open Graph and Twitter card tags. Also emits `<meta name="robots">` when the page frontmatter defines a `robots:` value, or `noindex` when it sets `no-index-all: true`, and one `<link rel="alternate">` per `seoAlternates` entry
+- `{#seo page site /}` — generates `<title>`, `<meta>` author/description, Open Graph and Twitter card tags. Also emits `<meta name="robots">` when the page frontmatter defines a `robots:` value, or `noindex` when it sets `no-index-all: true`, and one `<link rel="alternate">` per `seoAlternates` entry. The canonical, `og:url` and `twitter:url` tags use the page's `canonical` when set
 - `{#rss site /}` — adds the RSS `<link>` tag to the HTML head (does not generate the feed itself). Included by the base theme layout and all built-in themes
 - `{#favicon site /}` — auto-discovers favicon files from `public/` (favicon.svg, .ico, .png, apple-touch-icon.png)
 - `{#ga4 /}` — Google Analytics 4 (configure `analytics.ga4` in site index frontmatter)
